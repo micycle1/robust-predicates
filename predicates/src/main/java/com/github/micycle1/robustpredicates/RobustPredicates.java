@@ -57,11 +57,8 @@ public final class RobustPredicates {
         final double v19 = v16 + v18;
         final double v20 = 0x1.7fffffe95f621p-52 * v19;
         final double v22 = v20 + 0x0.0000000000001p-1022;
-        if (v12 > v22) {
-            return 1;
-        }
-        if (v12 < -v22) {
-            return -1;
+        if (Math.abs(v12) > v22) {
+            return (int) Math.copySign(1.0, v12);
         }
         return SIGN_UNCERTAIN;
     }
@@ -183,11 +180,8 @@ public final class RobustPredicates {
         final double v62 = v53 + v61;
         final double v63 = 0x1.bffffff4afb14p-51 * v62;
         final double v65 = v63 + 0x0.0000000000001p-1022;
-        if (v34 > v65) {
-            return 1;
-        }
-        if (v34 < -v65) {
-            return -1;
+        if (Math.abs(v34) > v65) {
+            return (int) Math.copySign(1.0, v34);
         }
         return SIGN_UNCERTAIN;
     }
@@ -395,11 +389,8 @@ public final class RobustPredicates {
         final double v76 = v63 + v75;
         final double v77 = 0x1.3ffffff4afb14p-50 * v76;
         final double v79 = v77 + 0x0.0000000000001p-1022;
-        if (v36 > v79) {
-            return 1;
-        }
-        if (v36 < -v79) {
-            return -1;
+        if (Math.abs(v36) > v79) {
+            return (int) Math.copySign(1.0, v36);
         }
         return SIGN_UNCERTAIN;
     }
@@ -552,11 +543,8 @@ public final class RobustPredicates {
         final double v19 = v16 + v18;
         final double v20 = 0x1.7fffffe95f621p-52 * v19;
         final double v22 = v20 + 0x0.0000000000001p-1022;
-        if (v12 > v22) {
-            return 1;
-        }
-        if (v12 < -v22) {
-            return -1;
+        if (Math.abs(v12) > v22) {
+            return (int) Math.copySign(1.0, v12);
         }
         return SIGN_UNCERTAIN;
     }
@@ -815,11 +803,8 @@ public final class RobustPredicates {
         final double v202 = v183 + v201;
         final double v203 = 0x1.fffffff4afb19p-50 * v202;
         final double v205 = v203 + 0x0.0000000000001p-1022;
-        if (v91 > v205) {
-            return 1;
-        }
-        if (v91 < -v205) {
-            return -1;
+        if (Math.abs(v91) > v205) {
+            return (int) Math.copySign(1.0, v91);
         }
         return SIGN_UNCERTAIN;
     }

@@ -164,10 +164,9 @@ public final class CodeGenerator {
         }
         String detRef = "v" + plan.rootSlot(0);
         String errRef = "v" + plan.rootSlot(1);
-        sb.append("        if (").append(detRef).append(" > ").append(errRef)
-                .append(") {\n            return 1;\n        }\n");
-        sb.append("        if (").append(detRef).append(" < -").append(errRef)
-                .append(") {\n            return -1;\n        }\n");
+        sb.append("        if (Math.abs(").append(detRef).append(") > ").append(errRef)
+                .append(") {\n            return (int) Math.copySign(1.0, ").append(detRef)
+                .append(");\n        }\n");
         sb.append("        return SIGN_UNCERTAIN;\n");
         sb.append("    }\n");
     }

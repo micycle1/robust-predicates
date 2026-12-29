@@ -83,6 +83,17 @@ class ErrorBoundTest {
     }
 
     @Test
+    void stageARequiresStrictSeparationOnBothSides() {
+        Expression diff = Expression.diff(Expression.arg(1), Expression.arg(2));
+        var filter = new SemiStaticFilter(diff, Expression.constant(1));
+        for (int sign : new int[]{-1, 1}) {
+            assertEquals(Sign.UNCERTAIN, filter.apply(new double[]{sign, 0}));
+            assertEquals(Sign.UNCERTAIN, filter.apply(new double[]{sign * Math.nextDown(1.0), 0}));
+            assertEquals(sign, filter.apply(new double[]{sign * Math.nextUp(1.0), 0}));
+        }
+    }
+
+    @Test
     void siblingGuardsStayAttachedToEachProduct() {
         Expression x = Expression.arg(1), y = Expression.arg(2), z = Expression.arg(3);
         Expression root = Expression.sum(Expression.product(x, z), Expression.product(y, z));

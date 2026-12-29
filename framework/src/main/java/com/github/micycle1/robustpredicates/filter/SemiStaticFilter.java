@@ -44,11 +44,8 @@ public final class SemiStaticFilter implements Stage {
         ApproximateEvaluator.evaluate(plan, args, out);
         double det = out[detSlot];
         double errorBound = out[errSlot];
-        if (det > errorBound) {
-            return 1;
-        }
-        if (det < -errorBound) {
-            return -1;
+        if (Math.abs(det) > errorBound) {
+            return (int) Math.copySign(1.0, det);
         }
         if (allowZeroBound && errorBound == 0 && det == 0) {
             return 0;

@@ -8,6 +8,12 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Stage A sign extraction
+
+Generated and interpreted filters use a single magnitude comparison and
+`Math.copySign` to return the certified sign. The protected comparison
+remains strict on both sides of the bound.
+
 ### Structural zero-filter
 
 The standard interpreted and generated chains now check for exact zero
