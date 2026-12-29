@@ -72,6 +72,14 @@ public class FilterStageBenchmark {
         return RobustPredicates.orient2dStageB(p[0], p[1], p[2], p[3], p[4], p[5]);
     }
 
+    /** The first checked difference is dx - ex, i.e. p[2] - p[0]. */
+    @Benchmark
+    public int insphereStageB() {
+        double[] p = next();
+        return RobustPredicates.insphereStageB(1, 0, 0, 0, 1, 0, 0, 0, 1,
+                p[2], p[3], p[4], p[0], p[1], p[5]);
+    }
+
     @Benchmark
     public int stageD() {
         double[] p = next();

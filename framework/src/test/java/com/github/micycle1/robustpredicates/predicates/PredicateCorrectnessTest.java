@@ -17,6 +17,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PredicateCorrectnessTest {
 
     @Test
+    void wrappersStopAtTheFirstDecisiveSign() {
+        List<Integer> signs = new ArrayList<>(List.of(1, -1));
+        Predicates.SignEvaluator evaluator = (expr, args) -> signs.remove(0);
+        assertEquals(Predicates.Location.OUTSIDE,
+                Predicates.pointInTriangle2d(evaluator, 0, 0, 1, 0, 0, 1, 1, -1));
+        assertEquals(0, signs.size());
+        signs.addAll(List.of(-1, 0, 1));
+        assertEquals(Predicates.Location.OUTSIDE,
+                Predicates.pointInTriangle2d(evaluator, 0, 0, 0, 1, 1, 0, 0, 2));
+        assertEquals(0, signs.size());
+        assertEquals(Predicates.Location.DEGENERATE,
+                Predicates.pointInDiametralCircle2d(evaluator, 1, 1, 1, 1, 2, 0));
+        signs.add(-1);
+        assertEquals(Predicates.Location.INSIDE,
+                Predicates.pointInDiametralCircle2d(evaluator, 1, 1, 3, 1, 2, 1));
+        assertEquals(0, signs.size());
+    }
+
+    @Test
     void orient2dFullChain() {
         Random rng = new Random(31);
         List<double[]> inputs = new ArrayList<>(InputGenerators.randomBatch(rng, 6, 1000));

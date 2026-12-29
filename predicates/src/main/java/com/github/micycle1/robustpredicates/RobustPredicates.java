@@ -64,28 +64,28 @@ public final class RobustPredicates {
     }
 
     static int orient2dStageB(double ax, double ay, double bx, double by, double cx, double cy) {
-        final double[] buf = new double[8];
         final double d0 = bx - ax;
         if (ExpansionArithmetic.twoDiffTail(bx, ax, d0) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[0] = d0;
         final double d1 = cy - ay;
         if (ExpansionArithmetic.twoDiffTail(cy, ay, d1) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[1] = d1;
         final double d3 = cx - ax;
         if (ExpansionArithmetic.twoDiffTail(cx, ax, d3) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[4] = d3;
         final double d4 = by - ay;
         if (ExpansionArithmetic.twoDiffTail(by, ay, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[5] = d4;
+        final double[] buf = new double[8];
+        buf[0] = d0;
+        buf[1] = d1;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
+        buf[4] = d3;
+        buf[5] = d4;
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
         return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, true);
     }
@@ -176,64 +176,64 @@ public final class RobustPredicates {
     }
 
     static int orient3dStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
-        final double[] buf = new double[73];
         final double d0 = ax - dx;
         if (ExpansionArithmetic.twoDiffTail(ax, dx, d0) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[0] = d0;
         final double d1 = by - dy;
         if (ExpansionArithmetic.twoDiffTail(by, dy, d1) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[1] = d1;
         final double d3 = bx - dx;
         if (ExpansionArithmetic.twoDiffTail(bx, dx, d3) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[4] = d3;
         final double d4 = ay - dy;
         if (ExpansionArithmetic.twoDiffTail(ay, dy, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[5] = d4;
         final double d7 = cz - dz;
         if (ExpansionArithmetic.twoDiffTail(cz, dz, d7) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[12] = d7;
         final double d9 = cy - dy;
         if (ExpansionArithmetic.twoDiffTail(cy, dy, d9) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[21] = d9;
         final double d11 = cx - dx;
         if (ExpansionArithmetic.twoDiffTail(cx, dx, d11) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[24] = d11;
         final double d14 = bz - dz;
         if (ExpansionArithmetic.twoDiffTail(bz, dz, d14) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[31] = d14;
         final double d20 = az - dz;
         if (ExpansionArithmetic.twoDiffTail(az, dz, d20) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[64] = d20;
+        final double[] buf = new double[73];
+        buf[0] = d0;
+        buf[1] = d1;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
+        buf[4] = d3;
+        buf[5] = d4;
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
         final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, true, false);
+        buf[12] = d7;
         final int e8 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 12, 13, buf, 13, false);
+        buf[21] = d9;
         final int e10 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 21, 22, buf, 22, false);
+        buf[24] = d11;
         final int e12 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 5, 6, buf, 25, false);
         final int e13 = ExpansionArithmetic.expansionSum(buf, 22, e10, buf, 25, e12, buf, 27, false, true, false);
+        buf[31] = d14;
         final int e15 = ExpansionArithmetic.expansionTimes(buf, 27, e13, buf, 31, 32, buf, 32, false);
         final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 13, e8, buf, 32, e15, buf, 40, false, true, false);
         final int e17 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 21, 22, buf, 56, false);
         final int e18 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 1, 2, buf, 58, false);
         final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
+        buf[64] = d20;
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
         return ExpansionArithmetic.expansionSumSign(buf, 40, e16, buf, 65, e21, false);
     }
@@ -358,41 +358,41 @@ public final class RobustPredicates {
     }
 
     static int incircleStageB(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
-        final double[] buf = new double[214];
         final double d0 = ax - dx;
         if (ExpansionArithmetic.twoDiffTail(ax, dx, d0) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[0] = d0;
         final double d2 = ay - dy;
         if (ExpansionArithmetic.twoDiffTail(ay, dy, d2) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[3] = d2;
         final double d5 = bx - dx;
         if (ExpansionArithmetic.twoDiffTail(bx, dx, d5) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[10] = d5;
         final double d6 = cy - dy;
         if (ExpansionArithmetic.twoDiffTail(cy, dy, d6) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[11] = d6;
         final double d8 = by - dy;
         if (ExpansionArithmetic.twoDiffTail(by, dy, d8) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[14] = d8;
         final double d9 = cx - dx;
         if (ExpansionArithmetic.twoDiffTail(cx, dx, d9) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[15] = d9;
+        final double[] buf = new double[214];
+        buf[0] = d0;
         final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, 1, buf, 1, false);
+        buf[3] = d2;
         final int e3 = ExpansionArithmetic.expansionSquare(buf, 3, 4, buf, 4, false);
         final int e4 = ExpansionArithmetic.expansionSum(buf, 1, e1, buf, 4, e3, buf, 6, false, false, false);
+        buf[10] = d5;
+        buf[11] = d6;
         final int e7 = ExpansionArithmetic.expansionTimes(buf, 10, 11, buf, 11, 12, buf, 12, false);
+        buf[14] = d8;
+        buf[15] = d9;
         final int e10 = ExpansionArithmetic.expansionTimes(buf, 14, 15, buf, 15, 16, buf, 16, false);
         final int e11 = ExpansionArithmetic.expansionSum(buf, 12, e7, buf, 16, e10, buf, 18, false, true, false);
         final int e12 = ExpansionArithmetic.expansionTimes(buf, 6, e4, buf, 18, e11, buf, 22, true);
@@ -485,28 +485,28 @@ public final class RobustPredicates {
     }
 
     static int diametralCircle2dStageB(double ax, double ay, double bx, double by, double px, double py) {
-        final double[] buf = new double[8];
         final double d0 = ax - px;
         if (ExpansionArithmetic.twoDiffTail(ax, px, d0) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[0] = d0;
         final double d1 = bx - px;
         if (ExpansionArithmetic.twoDiffTail(bx, px, d1) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[1] = d1;
         final double d3 = ay - py;
         if (ExpansionArithmetic.twoDiffTail(ay, py, d3) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[4] = d3;
         final double d4 = by - py;
         if (ExpansionArithmetic.twoDiffTail(by, py, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[5] = d4;
+        final double[] buf = new double[8];
+        buf[0] = d0;
+        buf[1] = d1;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
+        buf[4] = d3;
+        buf[5] = d4;
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
         return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, false);
     }
@@ -734,84 +734,84 @@ public final class RobustPredicates {
     }
 
     static int insphereStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {
-        final double[] buf = new double[2972];
         final double d0 = dx - ex;
         if (ExpansionArithmetic.twoDiffTail(dx, ex, d0) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[0] = d0;
         final double d1 = cy - ey;
         if (ExpansionArithmetic.twoDiffTail(cy, ey, d1) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[1] = d1;
         final double d3 = cx - ex;
         if (ExpansionArithmetic.twoDiffTail(cx, ex, d3) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[4] = d3;
         final double d4 = dy - ey;
         if (ExpansionArithmetic.twoDiffTail(dy, ey, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[5] = d4;
         final double d7 = bz - ez;
         if (ExpansionArithmetic.twoDiffTail(bz, ez, d7) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[12] = d7;
         final double d9 = by - ey;
         if (ExpansionArithmetic.twoDiffTail(by, ey, d9) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[21] = d9;
         final double d11 = bx - ex;
         if (ExpansionArithmetic.twoDiffTail(bx, ex, d11) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[24] = d11;
         final double d14 = cz - ez;
         if (ExpansionArithmetic.twoDiffTail(cz, ez, d14) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[31] = d14;
         final double d20 = dz - ez;
         if (ExpansionArithmetic.twoDiffTail(dz, ez, d20) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[64] = d20;
         final double d23 = ax - ex;
         if (ExpansionArithmetic.twoDiffTail(ax, ex, d23) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[97] = d23;
         final double d25 = ay - ey;
         if (ExpansionArithmetic.twoDiffTail(ay, ey, d25) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[100] = d25;
         final double d28 = az - ez;
         if (ExpansionArithmetic.twoDiffTail(az, ez, d28) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        buf[107] = d28;
+        final double[] buf = new double[2972];
+        buf[0] = d0;
+        buf[1] = d1;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
+        buf[4] = d3;
+        buf[5] = d4;
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
         final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, true, false);
+        buf[12] = d7;
         final int e8 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 12, 13, buf, 13, false);
+        buf[21] = d9;
         final int e10 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 21, 22, buf, 22, false);
+        buf[24] = d11;
         final int e12 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 5, 6, buf, 25, false);
         final int e13 = ExpansionArithmetic.expansionSum(buf, 22, e10, buf, 25, e12, buf, 27, false, true, false);
+        buf[31] = d14;
         final int e15 = ExpansionArithmetic.expansionTimes(buf, 27, e13, buf, 31, 32, buf, 32, false);
         final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 13, e8, buf, 32, e15, buf, 40, false, true, false);
         final int e17 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 21, 22, buf, 56, false);
         final int e18 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 1, 2, buf, 58, false);
         final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
+        buf[64] = d20;
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
         final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 40, e16, buf, 65, e21, buf, 73, false, false, true);
+        buf[97] = d23;
         final int e24 = ExpansionArithmetic.expansionSquare(buf, 97, 98, buf, 98, false);
+        buf[100] = d25;
         final int e26 = ExpansionArithmetic.expansionSquare(buf, 100, 101, buf, 101, false);
         final int e27 = ExpansionArithmetic.expansionSum(buf, 98, e24, buf, 101, e26, buf, 103, false, false, false);
+        buf[107] = d28;
         final int e29 = ExpansionArithmetic.expansionSquare(buf, 107, 108, buf, 108, false);
         final int e30 = ExpansionArithmetic.expansionSum(buf, 103, e27, buf, 108, e29, buf, 110, false, false, false);
         final int e31 = ExpansionArithmetic.expansionTimes(buf, 73, e22, buf, 110, e30, buf, 116, true);

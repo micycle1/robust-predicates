@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Guards the checked-in generated file against drift: regenerating in memory
@@ -25,6 +26,15 @@ class CodegenDriftTest {
         String regenerated = CodeGenerator.generateDefault().replace("\r\n", "\n");
         assertEquals(regenerated, checkedIn,
                 "generated file is stale; rerun: mvn -Pcodegen -pl framework -am process-classes");
+    }
+
+    @Test
+    void stageBChecksAllTailsBeforeAllocating() {
+        String source = CodeGenerator.generateDefault();
+        String method = source.substring(source.indexOf("static int insphereStageB("),
+                source.indexOf("static int insphereStageD("));
+        int lastCheck = method.lastIndexOf("twoDiffTail(");
+        assertTrue(lastCheck >= 0 && lastCheck < method.indexOf("new double["));
     }
 
     @Test

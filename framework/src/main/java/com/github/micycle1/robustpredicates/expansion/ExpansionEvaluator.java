@@ -111,9 +111,6 @@ public final class ExpansionEvaluator {
      * when some leaf difference has a nonzero rounding tail.
      */
     public int evaluateSign(double[] args) {
-        double[] buf = new double[totalSize];
-        int[] ends = new int[evals.size()];
-
         if (stageB) {
             for (int i = 0; i < evals.size(); i++) {
                 if (!isLeafDiff[i]) {
@@ -127,16 +124,20 @@ public final class ExpansionEvaluator {
                     return Sign.UNCERTAIN;
                 }
                 if (i == rootIndex) return (int) Math.signum(x);
-                buf[starts[i]] = x;
-                ends[i] = starts[i] + 1;
             }
         }
 
+        double[] buf = new double[totalSize];
+        int[] ends = new int[evals.size()];
+
         for (int i = 0; i < evals.size(); i++) {
+            Expression node = evals.get(i);
             if (stageB && isLeafDiff[i]) {
+                // Recompute the certified scalar instead of allocating storage for the prepass.
+                buf[starts[i]] = leafValue(node.left(), args) - leafValue(node.right(), args);
+                ends[i] = starts[i] + 1;
                 continue;
             }
-            Expression node = evals.get(i);
             Expression left = node.left();
             Expression right = node.right();
             boolean leftLeaf = left.isLeaf();

@@ -181,9 +181,6 @@ public final class CodeGenerator {
         sb.append('\n');
         sb.append("    static int ").append(spec.name()).append(stageB ? "StageB(" : "StageD(")
                 .append(params).append(") {\n");
-        sb.append("        final double[] buf = new double[").append(plan.totalSize())
-                .append("];\n");
-
         if (stageB) {
             for (int i = 0; i < plan.evals().size(); i++) {
                 if (!plan.leafDiff()[i]) {
@@ -201,13 +198,16 @@ public final class CodeGenerator {
                     sb.append("        return (int) Math.signum(d").append(i).append(");\n    }\n");
                     return;
                 }
-                sb.append("        buf[").append(plan.starts()[i]).append("] = d").append(i)
-                        .append(";\n");
             }
         }
 
+        sb.append("        final double[] buf = new double[").append(plan.totalSize())
+                .append("];\n");
+
         for (int i = 0; i < plan.evals().size(); i++) {
             if (stageB && plan.leafDiff()[i]) {
+                sb.append("        buf[").append(plan.starts()[i]).append("] = d").append(i)
+                        .append(";\n");
                 continue;
             }
             Expression node = plan.evals().get(i);

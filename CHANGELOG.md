@@ -8,6 +8,13 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Delay Stage B storage
+
+Stage B checks every difference before allocating scratch space. Generated
+methods retain checked differences in locals. The interpreter recomputes
+each subtraction when needed. Triangle containment stops on the first
+excluding edge and the diametral circle wrapper checks endpoints directly.
+
 ### Interval bounds and input range
 
 Interval propagation uses zero as the minimum of a square or absolute value

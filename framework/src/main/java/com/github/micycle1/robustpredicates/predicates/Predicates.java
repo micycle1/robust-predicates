@@ -167,12 +167,18 @@ public final class Predicates {
 
         int abp = sign(evaluator, Expressions.ORIENT2D,
                 ax, ay, bx, by, px, py);
+        if (abp * triangle < 0) {
+            return Location.OUTSIDE;
+        }
         int bcp = sign(evaluator, Expressions.ORIENT2D,
                 bx, by, cx, cy, px, py);
+        if (bcp * triangle < 0) {
+            return Location.OUTSIDE;
+        }
         int cap = sign(evaluator, Expressions.ORIENT2D,
                 cx, cy, ax, ay, px, py);
 
-        if (abp * triangle < 0 || bcp * triangle < 0 || cap * triangle < 0) {
+        if (cap * triangle < 0) {
             return Location.OUTSIDE;
         }
 
@@ -243,8 +249,7 @@ public final class Predicates {
             double bx, double by,
             double px, double py) {
 
-        if (orient2d(evaluator, ax, ay, bx, by, ax, ay) == Sign.ZERO
-                && ax == bx && ay == by) {
+        if (ax == bx && ay == by) {
             return Location.DEGENERATE;
         }
 
