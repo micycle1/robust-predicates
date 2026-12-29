@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** Select expansion kernels once, in deduplicated dependency order. */
 public final class ExpansionPlanner {
@@ -23,8 +24,16 @@ public final class ExpansionPlanner {
         Map<Expression, Operand> operands = new IdentityHashMap<>();
         boolean pair = stageB && (root.op() == Op.SUM || root.op() == Op.DIFFERENCE)
                 && scalarProduct(root.left(), sizes) && scalarProduct(root.right(), sizes);
-        int offset = 0;
-        for (Expression node : EvaluationPlan.of(root).nodes()) {
+        List<Expression> order = EvaluationPlan.of(root).nodes();
+        Map<Expression, Expression> lastUse = new IdentityHashMap<>();
+        for (Expression node : order) {
+            if (node.isLeaf()) continue;
+            lastUse.put(node.left(), node);
+            lastUse.put(node.right(), node);
+        }
+
+        Scratch scratch = new Scratch();
+        for (Expression node : order) {
             operands.put(node, new Operand(node, node.isLeaf() ? -1 : instructions.size()));
             if (node.isLeaf()) continue;
             Operand left = operands.get(node.left()), right = operands.get(node.right());
@@ -36,11 +45,47 @@ public final class ExpansionPlanner {
             else if (pair && node.op() == Op.PRODUCT) kernel = Kernel.PRODUCT_FACTORS;
             boolean swap = sizes.sizeOf(node.left()) == 1 && sizes.sizeOf(node.right()) != 1;
             int capacity = sign || pair || kernel == Kernel.CHECK_DIFF ? 0 : sizes.sizeOf(node);
+            // Inputs must survive through the instruction, including shared squares.
+            int start = scratch.reserve(capacity);
             instructions.add(new Instruction(node, kernel, swap ? right : left, swap ? left : right,
-                    offset, capacity));
-            offset = Math.addExact(offset, capacity);
+                    start, capacity));
+            if (left.index() >= 0 && lastUse.get(node.left()) == node) {
+                scratch.release(instructions.get(left.index()));
+            }
+            if (right != left && right.index() >= 0 && lastUse.get(node.right()) == node) {
+                scratch.release(instructions.get(right.index()));
+            }
         }
-        return new ExpansionProgram(instructions, offset, stageB);
+        return new ExpansionProgram(instructions, scratch.peak, stageB);
+    }
+
+    /** Best fit among gaps between live slices. Releasing a slice implicitly coalesces gaps. */
+    private static final class Scratch {
+        private final TreeMap<Integer, Integer> live = new TreeMap<>();
+        private int peak;
+
+        int reserve(int capacity) {
+            if (capacity == 0) return 0;
+            int start = -1, best = Integer.MAX_VALUE, previousEnd = 0;
+            for (var slice : live.entrySet()) {
+                int gap = slice.getKey() - previousEnd;
+                if (gap >= capacity && gap < best) {
+                    start = previousEnd;
+                    best = gap;
+                }
+                previousEnd = slice.getValue();
+            }
+            if (start < 0) start = previousEnd;
+            int end = Math.addExact(start, capacity);
+            live.put(start, end);
+            peak = Math.max(peak, end);
+            return start;
+        }
+
+        void release(Instruction step) {
+            if (step.capacity() > 0) live.remove(step.start());
+        }
+
     }
 
     private static boolean scalarProduct(Expression e, ExpansionSizes sizes) {

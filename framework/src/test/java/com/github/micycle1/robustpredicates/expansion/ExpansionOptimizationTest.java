@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExpansionOptimizationTest {
     @Test
@@ -63,6 +64,40 @@ class ExpansionOptimizationTest {
     }
 
     @Test
+    void liveExpansionsNeverAlias() {
+        for (var spec : Expressions.SPECS) {
+            for (boolean reduced : new boolean[]{false, true}) {
+                checkLayout(ExpansionPlanner.plan(spec.expression(), reduced));
+            }
+        }
+        assertEquals(49088, new ExpansionEvaluator(Expressions.INSPHERE, false).scratchSize());
+    }
+
+    private static void checkLayout(ExpansionProgram program) {
+        var steps = program.instructions();
+        int peak = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            var producer = steps.get(i);
+            if (producer.capacity() == 0) continue;
+            int end = producer.start() + producer.capacity();
+            peak = Math.max(peak, end);
+            // Find the final consumer from the original DAG, independently of planned operand order.
+            int last = i;
+            for (int j = i + 1; j < steps.size(); j++) {
+                var node = steps.get(j).node();
+                if (node.left() == producer.node() || node.right() == producer.node()) last = j;
+            }
+            for (int j = i + 1; j <= last; j++) {
+                var other = steps.get(j);
+                assertTrue(other.capacity() == 0 || end <= other.start()
+                        || other.start() + other.capacity() <= producer.start(),
+                        "live slices overlap at instructions " + i + " and " + j);
+            }
+        }
+        assertEquals(peak, program.scratchSize());
+    }
+
+    @Test
     void degreeSixDistanceComparison() {
         var expr = ExpressionParser.parse("""
                 ux = bx - ax
@@ -75,8 +110,10 @@ class ExpansionOptimizationTest {
                 """, List.of("px", "py", "ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"));
         var full = new ExpansionEvaluator(expr, false);
         var reduced = new ExpansionEvaluator(expr, true);
-        // Previously 50,304 doubles. No final slice and two 16-component squares.
-        assertEquals(13728, full.scratchSize());
+        // Sign-only sums and triangular squaring alone needed 13,728 doubles.
+        assertTrue(full.scratchSize() < 13728);
+        checkLayout(ExpansionPlanner.plan(expr, false));
+        checkLayout(ExpansionPlanner.plan(expr, true));
         Random random = new Random(153);
         for (int i = 0; i < 500; i++) {
             double[] p = random.doubles(10, -1, 1).toArray();

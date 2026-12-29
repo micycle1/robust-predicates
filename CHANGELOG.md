@@ -8,6 +8,12 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Reuse scratch slices
+
+The planner reuses gaps between live expansions after the final consumer
+of each value. Every output remains disjoint from both inputs. Generated
+methods retain constant offsets and allocate no runtime layout metadata.
+
 ### Scalar Stage B operations
 
 Checked differences stay scalar. Products of scalars use TwoProduct and
