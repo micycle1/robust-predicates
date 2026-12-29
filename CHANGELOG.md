@@ -8,6 +8,22 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Expansion storage measurements
+
+The table compares main buffer capacities in doubles from `7941702` to
+`e513b19`. Scalar Stage B specialization and reuse of dead intermediates
+both contribute. Temporary arrays are included separately in the
+[JMH allocation measurements](predicates/BENCHMARKS.md#exact-stages-on-windows-temurin-1901).
+
+| Predicate | Stage B | Stage D |
+| --- | ---: | ---: |
+| `orient2d` | 8 → 0 | 24 → 20 |
+| `orient3d` | 73 → 40 | 434 → 312 |
+| `incircle` | 214 → 140 | 2,100 → 1,596 |
+| `diametralCircle2d` | 8 → 0 | 24 → 20 |
+| `insphere` | 2,972 → 2,108 | 64,664 → 49,088 |
+| Degree-six line-distance comparison | 400 → 348 | 13,728 → 13,638 |
+
 ### Product merge storage
 
 Recursive products and triangular squares copy only the left partial result

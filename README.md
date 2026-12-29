@@ -70,14 +70,20 @@ Each predicate is defined as an expression tree. From that expression, the frame
    Checks input equalities that prove exact zero without expansion arithmetic.
 
 3. **Exact-difference expansion stage**
-   Handles cases where coordinate differences are exactly representable, using smaller expansions.
+   Checks coordinate differences for rounding. With exact differences,
+   `orient2d` and `diametralCircle2d` compare the two products directly,
+   using fused multiply-add residuals for ties when their range permits.
+   Other predicates can use shorter expansions.
 
 4. **Full expansion-arithmetic stage**
    Uses Shewchuk-style floating-point expansions to determine the exact sign.
 
 Only uncertain inputs proceed to the next stage. Within the supported range, the final stage is exact and returns `-1`, `0`, or `1`.
 
-The generated implementation is straight-line Java code with its derived error-bound constants embedded directly in the source.
+The generated implementation is straight-line Java with embedded error-bound
+constants. The interpreter and generator share an expansion plan. It selects
+arithmetic routines and assigns each intermediate a buffer slice that can be
+reused after the final operation that reads it.
 
 ## Benchmarks
 
