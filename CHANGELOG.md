@@ -8,6 +8,13 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Voronoi predicates
+
+Added `parallel2d`, `projection2d`, `comparePointPoint`, `comparePointLine`,
+`compareLineLine` and `compareCurvature` to the generated and interpreted
+APIs. The site comparisons use translated coordinates. Signed curvature
+uses a polynomial comparison of squared magnitudes after checking signs.
+
 ### Expansion storage measurements
 
 The table compares main buffer capacities in doubles from `7941702` to

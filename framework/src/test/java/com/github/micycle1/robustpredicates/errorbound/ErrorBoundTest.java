@@ -29,6 +29,7 @@ class ErrorBoundTest {
         Expression simple = Expression.sum(Expression.sum(x, y), Expression.arg(3));
         var roots = new ArrayList<Expression>();
         Expressions.SPECS.forEach(spec -> roots.add(spec.expression()));
+        roots.add(Expressions.CURVATURE_MAGNITUDE);
         roots.add(simple);
         roots.add(Expression.diff(x, y));
         Expression power = Expression.product(x, y);

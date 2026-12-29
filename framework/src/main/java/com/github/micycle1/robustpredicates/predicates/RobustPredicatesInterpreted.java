@@ -27,6 +27,14 @@ public final class RobustPredicatesInterpreted {
 
     public static final StagedPredicate DIAMETRAL_CIRCLE_2D = chain(Expressions.DIAMETRAL_CIRCLE_2D);
 
+    public static final StagedPredicate PARALLEL2D = chain(Expressions.PARALLEL2D);
+    public static final StagedPredicate PROJECTION2D = chain(Expressions.PROJECTION2D);
+    public static final StagedPredicate COMPARE_POINT_POINT = chain(Expressions.COMPARE_POINT_POINT);
+    public static final StagedPredicate COMPARE_POINT_LINE = chain(Expressions.COMPARE_POINT_LINE);
+    public static final StagedPredicate COMPARE_LINE_LINE = chain(Expressions.COMPARE_LINE_LINE);
+    private static final StagedPredicate CURVATURE_MAGNITUDE = new StagedPredicate(
+            new SemiStaticFilter(Expressions.CURVATURE_MAGNITUDE), new StageD(Expressions.CURVATURE_MAGNITUDE));
+
     private RobustPredicatesInterpreted() {
     }
 
@@ -81,5 +89,42 @@ public final class RobustPredicatesInterpreted {
                                double ex, double ey, double ez) {
         return INSPHERE.apply(new double[] {
                 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez});
+    }
+
+    /** Sign of AB cross CD. Zero for parallel line sites. */
+    public static int parallel2d(double ax, double ay, double bx, double by,
+                                 double cx, double cy, double dx, double dy) {
+        return PARALLEL2D.apply(new double[] {ax, ay, bx, by, cx, cy, dx, dy});
+    }
+
+    /** Sign of AP dot AB. Negative if P projects behind A. */
+    public static int projection2d(double ax, double ay, double bx, double by, double px, double py) {
+        return PROJECTION2D.apply(new double[] {ax, ay, bx, by, px, py});
+    }
+
+    /** Negative if P is closer to point site A than B. */
+    public static int comparePointPoint(double px, double py, double ax, double ay, double bx, double by) {
+        return COMPARE_POINT_POINT.apply(new double[] {px, py, ax, ay, bx, by});
+    }
+
+    /** Negative if P is closer to point A than line BC. Requires B and C distinct. */
+    public static int comparePointLine(double px, double py, double ax, double ay,
+                                       double bx, double by, double cx, double cy) {
+        return COMPARE_POINT_LINE.apply(new double[] {px, py, ax, ay, bx, by, cx, cy});
+    }
+
+    /** Negative if P is closer to line AB than CD. Each line needs two distinct points. */
+    public static int compareLineLine(double px, double py, double ax, double ay,
+                                      double bx, double by, double cx, double cy, double dx, double dy) {
+        return COMPARE_LINE_LINE.apply(new double[] {px, py, ax, ay, bx, by, cx, cy, dx, dy});
+    }
+
+    /** Compares signed Voronoi edge curvatures with positive squared speeds na and nb. */
+    public static int compareCurvature(double ka, double na, double kb, double nb) {
+        int sa = (int) Math.signum(ka);
+        int sb = (int) Math.signum(kb);
+        if (sa != sb) return Integer.compare(sa, sb);
+        if (sa == 0) return 0;
+        return sa * CURVATURE_MAGNITUDE.apply(new double[] {ka, na, kb, nb});
     }
 }
