@@ -5,8 +5,10 @@ import com.github.micycle1.robustpredicates.ExpansionArithmetic;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -144,6 +146,47 @@ class ExpansionArithmeticTest {
             assertEquals(0, sum(e, 0, eEnd).subtract(sum(f, 0, fEnd)).compareTo(sum(h, 0, hEnd)),
                     "expansion difference value");
         }
+    }
+
+    @Test
+    void overlappingProductMergesMatchDisjointSums() {
+        double[][] expansions = {
+                {0}, {1}, {0x1p-120, 0x1p-60, 1}, {-0x1p-120, 0, -0x1p-60, -1},
+                {0x1p-400, -0x1p-310, 0x1p-235}, {0x1p80, -0x1p155, 0x1p250}
+        };
+        for (double[] left : expansions) {
+            for (double[] right : expansions) {
+                for (boolean ze : new boolean[]{false, true}) {
+                    for (int gap : new int[]{0, 3}) {
+                        checkMerge(left, right, gap, ze, true);
+                        checkMerge(left, right, gap, ze, false);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void checkMerge(double[] left, double[] right, int gap, boolean ze, boolean fast) {
+        int start = 2, middle = start + left.length + gap, end = middle + right.length;
+        double[] h = new double[end + 1];
+        Arrays.fill(h, 42);
+        System.arraycopy(left, 0, h, start, left.length);
+        System.arraycopy(right, 0, h, middle, right.length);
+        double[] expected = h.clone();
+        int actualEnd, expectedEnd;
+        if (fast) {
+            expectedEnd = ExpansionArithmetic.fastExpansionSum(left, 0, left.length, right, 0, right.length,
+                    expected, start, false, false, ze);
+            actualEnd = ExpansionArithmetic.fastExpansionSum(left, 0, left.length, h, middle, end,
+                    h, start, false, false, ze);
+        } else {
+            expectedEnd = ExpansionArithmetic.expansionSum(left, 0, left.length, right, 0, right.length,
+                    expected, start, false, false, ze);
+            actualEnd = ExpansionArithmetic.expansionSum(h, start, start + left.length, h, middle, end,
+                    h, start, false, false, ze);
+        }
+        assertEquals(expectedEnd, actualEnd);
+        assertArrayEquals(expected, h);
     }
 
     @Test

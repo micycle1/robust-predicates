@@ -8,6 +8,13 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Product merge storage
+
+Recursive products and triangular squares copy only the left partial result
+when merging. The right input stays ahead of the write cursor. Two-component
+squares reuse their six output slots for intermediate arithmetic. Neither
+change requires a larger main buffer.
+
 ### Reuse scratch slices
 
 The planner reuses gaps between live expansions after the final consumer
