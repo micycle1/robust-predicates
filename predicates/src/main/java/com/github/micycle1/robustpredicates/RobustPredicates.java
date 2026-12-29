@@ -6,7 +6,7 @@ package com.github.micycle1.robustpredicates;
 
 /**
  * Adaptive exact geometric predicates: each public method runs a fast
- * floating-point filter with a derived error bound (stage A), an
+ * floating-point filter with a derived error bound (stage A), a zero-filter, an
  * exact-difference expansion stage (stage B) and an exact
  * expansion-arithmetic fallback (stage D). Inputs must be finite.
  * The sign is exact provided expansion intermediates stay finite and
@@ -31,6 +31,9 @@ public final class RobustPredicates {
         int s = orient2dStageA(ax, ay, bx, by, cx, cy);
         if (s != SIGN_UNCERTAIN) {
             return s;
+        }
+        if (orient2dZero(ax, ay, bx, by, cx, cy)) {
+            return 0;
         }
         s = orient2dStageB(ax, ay, bx, by, cx, cy);
         if (s != SIGN_UNCERTAIN) {
@@ -61,6 +64,17 @@ public final class RobustPredicates {
             return -1;
         }
         return SIGN_UNCERTAIN;
+    }
+
+    static boolean orient2dZero(double ax, double ay, double bx, double by, double cx, double cy) {
+        final boolean z0 = bx == ax;
+        final boolean z1 = cy == ay;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = cx == ax;
+        final boolean z4 = by == ay;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        return z6;
     }
 
     static int orient2dStageB(double ax, double ay, double bx, double by, double cx, double cy) {
@@ -106,6 +120,9 @@ public final class RobustPredicates {
         int s = orient3dStageA(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
         if (s != SIGN_UNCERTAIN) {
             return s;
+        }
+        if (orient3dZero(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz)) {
+            return 0;
         }
         s = orient3dStageB(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
         if (s != SIGN_UNCERTAIN) {
@@ -173,6 +190,33 @@ public final class RobustPredicates {
             return -1;
         }
         return SIGN_UNCERTAIN;
+    }
+
+    static boolean orient3dZero(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
+        final boolean z0 = ax == dx;
+        final boolean z1 = by == dy;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = bx == dx;
+        final boolean z4 = ay == dy;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        final boolean z7 = cz == dz;
+        final boolean z8 = z6 || z7;
+        final boolean z9 = cy == dy;
+        final boolean z10 = z0 || z9;
+        final boolean z11 = cx == dx;
+        final boolean z12 = z11 || z4;
+        final boolean z13 = z10 && z12;
+        final boolean z14 = bz == dz;
+        final boolean z15 = z13 || z14;
+        final boolean z16 = z8 && z15;
+        final boolean z17 = z3 || z9;
+        final boolean z18 = z11 || z1;
+        final boolean z19 = z17 && z18;
+        final boolean z20 = az == dz;
+        final boolean z21 = z19 || z20;
+        final boolean z22 = z16 && z21;
+        return z22;
     }
 
     static int orient3dStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
@@ -271,6 +315,9 @@ public final class RobustPredicates {
         if (s != SIGN_UNCERTAIN) {
             return s;
         }
+        if (incircleZero(ax, ay, bx, by, cx, cy, dx, dy)) {
+            return 0;
+        }
         s = incircleStageB(ax, ay, bx, by, cx, cy, dx, dy);
         if (s != SIGN_UNCERTAIN) {
             return s;
@@ -355,6 +402,33 @@ public final class RobustPredicates {
             return -1;
         }
         return SIGN_UNCERTAIN;
+    }
+
+    static boolean incircleZero(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final boolean z0 = ax == dx;
+        final boolean z1 = ay == dy;
+        final boolean z2 = z0 && z1;
+        final boolean z3 = bx == dx;
+        final boolean z4 = cy == dy;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = by == dy;
+        final boolean z7 = cx == dx;
+        final boolean z8 = z6 || z7;
+        final boolean z9 = z5 && z8;
+        final boolean z10 = z2 || z9;
+        final boolean z11 = z3 && z6;
+        final boolean z12 = z0 || z4;
+        final boolean z13 = z1 || z7;
+        final boolean z14 = z12 && z13;
+        final boolean z15 = z11 || z14;
+        final boolean z16 = z10 && z15;
+        final boolean z17 = z7 && z4;
+        final boolean z18 = z0 || z6;
+        final boolean z19 = z1 || z3;
+        final boolean z20 = z18 && z19;
+        final boolean z21 = z17 || z20;
+        final boolean z22 = z16 && z21;
+        return z22;
     }
 
     static int incircleStageB(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
@@ -453,6 +527,9 @@ public final class RobustPredicates {
         if (s != SIGN_UNCERTAIN) {
             return s;
         }
+        if (diametralCircle2dZero(ax, ay, bx, by, px, py)) {
+            return 0;
+        }
         s = diametralCircle2dStageB(ax, ay, bx, by, px, py);
         if (s != SIGN_UNCERTAIN) {
             return s;
@@ -482,6 +559,17 @@ public final class RobustPredicates {
             return -1;
         }
         return SIGN_UNCERTAIN;
+    }
+
+    static boolean diametralCircle2dZero(double ax, double ay, double bx, double by, double px, double py) {
+        final boolean z0 = ax == px;
+        final boolean z1 = bx == px;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = ay == py;
+        final boolean z4 = by == py;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        return z6;
     }
 
     static int diametralCircle2dStageB(double ax, double ay, double bx, double by, double px, double py) {
@@ -527,6 +615,9 @@ public final class RobustPredicates {
         int s = insphereStageA(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
         if (s != SIGN_UNCERTAIN) {
             return s;
+        }
+        if (insphereZero(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez)) {
+            return 0;
         }
         s = insphereStageB(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
         if (s != SIGN_UNCERTAIN) {
@@ -731,6 +822,75 @@ public final class RobustPredicates {
             return -1;
         }
         return SIGN_UNCERTAIN;
+    }
+
+    static boolean insphereZero(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {
+        final boolean z0 = dx == ex;
+        final boolean z1 = cy == ey;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = cx == ex;
+        final boolean z4 = dy == ey;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        final boolean z7 = bz == ez;
+        final boolean z8 = z6 || z7;
+        final boolean z9 = by == ey;
+        final boolean z10 = z0 || z9;
+        final boolean z11 = bx == ex;
+        final boolean z12 = z11 || z4;
+        final boolean z13 = z10 && z12;
+        final boolean z14 = cz == ez;
+        final boolean z15 = z13 || z14;
+        final boolean z16 = z8 && z15;
+        final boolean z17 = z3 || z9;
+        final boolean z18 = z11 || z1;
+        final boolean z19 = z17 && z18;
+        final boolean z20 = dz == ez;
+        final boolean z21 = z19 || z20;
+        final boolean z22 = z16 && z21;
+        final boolean z23 = ax == ex;
+        final boolean z24 = ay == ey;
+        final boolean z25 = z23 && z24;
+        final boolean z26 = az == ez;
+        final boolean z27 = z25 && z26;
+        final boolean z28 = z22 || z27;
+        final boolean z29 = z6 || z26;
+        final boolean z30 = z0 || z24;
+        final boolean z31 = z23 || z4;
+        final boolean z32 = z30 && z31;
+        final boolean z33 = z32 || z14;
+        final boolean z34 = z29 && z33;
+        final boolean z35 = z3 || z24;
+        final boolean z36 = z23 || z1;
+        final boolean z37 = z35 && z36;
+        final boolean z38 = z37 || z20;
+        final boolean z39 = z34 && z38;
+        final boolean z40 = z11 && z9;
+        final boolean z41 = z40 && z7;
+        final boolean z42 = z39 || z41;
+        final boolean z43 = z28 && z42;
+        final boolean z44 = z13 || z26;
+        final boolean z45 = z32 || z7;
+        final boolean z46 = z44 && z45;
+        final boolean z47 = z11 || z24;
+        final boolean z48 = z23 || z9;
+        final boolean z49 = z47 && z48;
+        final boolean z50 = z49 || z20;
+        final boolean z51 = z46 && z50;
+        final boolean z52 = z3 && z1;
+        final boolean z53 = z52 && z14;
+        final boolean z54 = z51 || z53;
+        final boolean z55 = z43 && z54;
+        final boolean z56 = z19 || z26;
+        final boolean z57 = z37 || z7;
+        final boolean z58 = z56 && z57;
+        final boolean z59 = z49 || z14;
+        final boolean z60 = z58 && z59;
+        final boolean z61 = z0 && z4;
+        final boolean z62 = z61 && z20;
+        final boolean z63 = z60 || z62;
+        final boolean z64 = z55 && z63;
+        return z64;
     }
 
     static int insphereStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {

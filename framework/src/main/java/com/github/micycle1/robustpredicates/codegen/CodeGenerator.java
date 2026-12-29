@@ -7,6 +7,7 @@ import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.expr.Op;
 import com.github.micycle1.robustpredicates.expr.PredicateSpec;
+import com.github.micycle1.robustpredicates.filter.ZeroFilter;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -15,13 +16,14 @@ import java.util.Map;
 /**
  * Emits flat, adaptive robust predicate routines as Java source.
  *
- * <p>For every {@link PredicateSpec} three straight-line stage methods are
+ * <p>For every {@link PredicateSpec} four stage methods are
  * generated from the same construction-time plans that the interpreted stages
  * use, so generated and interpreted results agree bit for bit:
  * <ul>
  *   <li><b>stage A</b> — the semi-static filter: one local per plan slot,
  *       derived error-bound constants baked in as hex double literals, fully
  *       self-contained;</li>
+ *   <li>a structural zero-filter for degenerate inputs,</li>
  *   <li><b>stage B</b> — exact-difference tail checks with early
  *       {@code SIGN_UNCERTAIN} returns, then reduced-size expansion evaluation
  *       via {@code ExpansionArithmetic};</li>
@@ -54,7 +56,7 @@ public final class CodeGenerator {
         sb.append("package ").append(packageName).append(";\n\n");
         sb.append("/**\n");
         sb.append(" * Adaptive exact geometric predicates: each public method runs a fast\n");
-        sb.append(" * floating-point filter with a derived error bound (stage A), an\n");
+        sb.append(" * floating-point filter with a derived error bound (stage A), a zero-filter, an\n");
         sb.append(" * exact-difference expansion stage (stage B) and an exact\n");
         sb.append(" * expansion-arithmetic fallback (stage D). Inputs must be finite.\n");
         sb.append(" * The sign is exact provided expansion intermediates stay finite and\n");
@@ -73,6 +75,7 @@ public final class CodeGenerator {
         for (PredicateSpec spec : specs) {
             emitDriver(sb, spec);
             emitStageA(sb, spec);
+            emitZeroFilter(sb, spec);
             emitExpansionStage(sb, spec, true);
             emitExpansionStage(sb, spec, false);
         }
@@ -95,6 +98,8 @@ public final class CodeGenerator {
         sb.append("        int s = ").append(spec.name()).append("StageA(").append(args)
                 .append(");\n");
         sb.append("        if (s != SIGN_UNCERTAIN) {\n            return s;\n        }\n");
+        sb.append("        if (").append(spec.name()).append("Zero(").append(args)
+                .append(")) {\n            return 0;\n        }\n");
         sb.append("        s = ").append(spec.name()).append("StageB(").append(args)
                 .append(");\n");
         sb.append("        if (s != SIGN_UNCERTAIN) {\n            return s;\n        }\n");
@@ -104,8 +109,40 @@ public final class CodeGenerator {
     }
 
     // ------------------------------------------------------------------
-    // Stage A
+    // Zero-filter and Stage A
     // ------------------------------------------------------------------
+
+    private static void emitZeroFilter(StringBuilder sb, PredicateSpec spec) {
+        String params = String.join(", ", spec.params().stream().map(p -> "double " + p).toList());
+        sb.append("\n    static boolean ").append(spec.name()).append("Zero(").append(params).append(") {\n");
+        // Bind each test once so shared minors do not expand into repeated source.
+        String result = ZeroFilter.derive(spec.expression(), new ZeroFilter.Rules<String>() {
+            private int next;
+
+            private String bind(String test) {
+                String name;
+                do {
+                    name = "z" + next++;
+                } while (spec.params().contains(name));
+                sb.append("        final boolean ").append(name).append(" = ").append(test).append(";\n");
+                return name;
+            }
+
+            public String equal(Expression left, Expression right, boolean negateRight) {
+                String rhs = leafRef(right, spec);
+                return bind(leafRef(left, spec) + " == " + (negateRight ? "-(" + rhs + ")" : rhs));
+            }
+
+            public String both(String left, String right) {
+                return bind(left + " && " + right);
+            }
+
+            public String either(String left, String right) {
+                return bind(left + " || " + right);
+            }
+        });
+        sb.append("        return ").append(result).append(";\n    }\n");
+    }
 
     private static void emitStageA(StringBuilder sb, PredicateSpec spec) {
         Expression det = spec.expression();

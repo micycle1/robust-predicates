@@ -66,10 +66,13 @@ Each predicate is defined as an expression tree. From that expression, the frame
 1. **Floating-point filter**  
    Evaluates the expression in `double` arithmetic and compares the result with an automatically derived forward error bound. Most inputs are resolved here.
 
-2. **Exact-difference expansion stage**  
+2. **Zero-filter**
+   Checks input equalities that prove exact zero without expansion arithmetic.
+
+3. **Exact-difference expansion stage**
    Handles cases where coordinate differences are exactly representable, using smaller expansions.
 
-3. **Full expansion-arithmetic stage**  
+4. **Full expansion-arithmetic stage**
    Uses Shewchuk-style floating-point expansions to determine the exact sign.
 
 Only uncertain inputs proceed to the next stage. Within the supported range, the final stage is exact and returns `-1`, `0`, or `1`.

@@ -6,10 +6,11 @@ import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.filter.SemiStaticFilter;
 import com.github.micycle1.robustpredicates.filter.StagedPredicate;
+import com.github.micycle1.robustpredicates.filter.ZeroFilter;
 
 /**
  * The standard predicates as interpreted staged chains (stage A semi-static
- * filter, then stage B, then exact stage D), built directly from the
+ * filter, zero-filter, stage B, then exact stage D), built directly from the
  * expression trees at class-load time.
  *
  * <p>Sign conventions are documented on {@link Expressions}. The generated
@@ -24,12 +25,15 @@ public final class RobustPredicatesInterpreted {
     public static final StagedPredicate INCIRCLE = chain(Expressions.INCIRCLE);
     public static final StagedPredicate INSPHERE = chain(Expressions.INSPHERE);
 
+    public static final StagedPredicate DIAMETRAL_CIRCLE_2D = chain(Expressions.DIAMETRAL_CIRCLE_2D);
+
     private RobustPredicatesInterpreted() {
     }
 
     private static StagedPredicate chain(Expression expression) {
         return new StagedPredicate(
                 new SemiStaticFilter(expression),
+                new ZeroFilter(expression),
                 new StageB(expression),
                 new StageD(expression));
     }

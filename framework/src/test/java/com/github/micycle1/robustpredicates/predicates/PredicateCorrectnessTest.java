@@ -11,7 +11,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * The full staged chains (A -> B -> D) must equal the exact oracle on every
+ * The full staged chains (A -> Zero -> B -> D) must equal the exact oracle on every
  * input and never return an uncertain sign.
  */
 class PredicateCorrectnessTest {

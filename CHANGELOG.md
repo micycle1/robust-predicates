@@ -8,6 +8,13 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Structural zero-filter
+
+The standard interpreted and generated chains now check for exact zero
+after Stage A defers. They use the same rules for leaf comparisons, sums,
+differences and products. The interpreted stage indices are now 0 (A),
+1 (zero), 2 (B) and 3 (D). Custom stage sequences are unchanged.
+
 ### Delay Stage B storage
 
 Stage B checks every difference before allocating scratch space. Generated
