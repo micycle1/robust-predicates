@@ -199,6 +199,10 @@ public final class CodeGenerator {
                 sb.append("        if (ExpansionArithmetic.twoDiffTail(").append(l)
                         .append(", ").append(r).append(", d").append(i)
                         .append(") != 0.0) {\n            return SIGN_UNCERTAIN;\n        }\n");
+                if (i == plan.rootIndex()) {
+                    sb.append("        return (int) Math.signum(d").append(i).append(");\n    }\n");
+                    return;
+                }
                 sb.append("        buf[").append(plan.starts()[i]).append("] = d").append(i)
                         .append(";\n");
             }
@@ -209,6 +213,11 @@ public final class CodeGenerator {
                 continue;
             }
             Expression node = plan.evals().get(i);
+            if (i == plan.rootIndex() && plan.sizes()[i] == 0) {
+                sb.append("        return ").append(sumSignCall(node, plan, index, spec, stageB))
+                        .append(";\n    }\n");
+                return;
+            }
             sb.append("        final int e").append(i).append(" = ")
                     .append(expansionCall(node, i, plan, index, spec, stageB))
                     .append(";\n");
@@ -217,6 +226,24 @@ public final class CodeGenerator {
                 .append(plan.starts()[plan.rootIndex()]).append(", e")
                 .append(plan.rootIndex()).append(");\n");
         sb.append("    }\n");
+    }
+
+    private static String sumSignCall(Expression node, ExpansionEvaluator.Plan plan,
+                                      Map<Expression, Integer> index, PredicateSpec spec, boolean stageB) {
+        Expression left = node.left(), right = node.right();
+        boolean minus = node.op() == Op.DIFFERENCE;
+        if (left.isLeaf() && right.isLeaf()) {
+            return "(int) Math.signum(" + leafRef(left, spec) + (minus ? " - " : " + ")
+                    + leafRef(right, spec) + ")";
+        }
+        if (left.isLeaf() || right.isLeaf()) {
+            Expression expansion = left.isLeaf() ? right : left;
+            String scalar = leafRef(left.isLeaf() ? left : right, spec);
+            return (minus && left.isLeaf() ? "-" : "") + "ExpansionArithmetic.growExpansionSign("
+                    + range(expansion, plan, index, stageB) + ", " + (minus ? "-" : "") + scalar + ")";
+        }
+        return "ExpansionArithmetic.expansionSumSign(" + range(left, plan, index, stageB)
+                + ", " + range(right, plan, index, stageB) + ", " + minus + ")";
     }
 
     private static String expansionCall(Expression node, int i, ExpansionEvaluator.Plan plan,
@@ -269,8 +296,8 @@ public final class CodeGenerator {
                             + range(left, plan, index, stageB) + ", " + leafRef(right, spec)
                             + ", buf, " + start + ", " + ze + ")";
                 }
-                if (left == right && plan.sizes()[index.get(left)] == 2) {
-                    return "ExpansionArithmetic.twoSquare(" + range(left, plan, index, stageB)
+                if (left == right) {
+                    return "ExpansionArithmetic.expansionSquare(" + range(left, plan, index, stageB)
                             + ", buf, " + start + ", " + ze + ")";
                 }
                 return "ExpansionArithmetic.expansionTimes(" + range(left, plan, index, stageB)

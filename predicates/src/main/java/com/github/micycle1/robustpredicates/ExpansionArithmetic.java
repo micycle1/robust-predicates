@@ -7,8 +7,9 @@ import java.util.Arrays;
  *
  * <p>An <em>expansion</em> is a sum of doubles stored in increasing order of
  * magnitude (zeros may be interspersed) whose components are nonoverlapping.
- * All routines operate on slices {@code [begin, end)} of flat {@code double[]}
- * buffers and return the new end index of the output expansion.
+ * Expansion routines operate on slices {@code [begin, end)} of flat
+ * {@code double[]} buffers. They return the new output end index, except
+ * for sign-only routines which return -1, 0 or 1 without writing a result.
  *
  * <p>Zero elimination ({@code ze}) drops zero components as they are produced,
  * shortening the output; without it an operation writes a fixed number of
@@ -317,6 +318,48 @@ public final class ExpansionArithmetic {
     }
 
     /**
+     * Square an n-component expansion into a disjoint slice of capacity n(n+1).
+     * Each diagonal product is used once and each off-diagonal product twice.
+     * Doubling is exact in the supported product range.
+     *
+     * @return the new end index in h
+     */
+    public static int expansionSquare(double[] e, int eBegin, int eEnd,
+                                      double[] h, int hBegin, boolean ze) {
+        if (eBegin == eEnd) return hBegin;
+        if (eEnd - eBegin <= 2) {
+            return twoSquare(e, eBegin, eEnd, h, hBegin, ze);
+        }
+        return squareRows(e, eBegin, eBegin, eEnd, h, hBegin, ze);
+    }
+
+    // Row i is e[i]^2 + 2*e[i]*sum(e[base..i)). Merge rows in a balanced
+    // tree, just as expansionTimes merges partial products.
+    private static int squareRows(double[] e, int base, int lo, int hi,
+                                  double[] h, int start, boolean ze) {
+        if (lo == base && hi - lo == 2) {
+            return twoSquare(e, lo, hi, h, start, ze);
+        }
+        if (hi - lo == 1) {
+            double x = e[lo];
+            if (lo == base) return twoProduct(x, x, h, start, ze);
+            int end = scaleExpansion(e, base, lo, 2.0 * x, h, start, ze);
+            double square = x * x;
+            end = growExpansion(h, start, end, twoProductTail(x, x, square),
+                    h, start, false, false, ze);
+            return growExpansion(h, start, end, square, h, start, false, false, ze);
+        }
+        int mid = lo + (hi - lo) / 2;
+        // Sum 2*(i-base+1) over the rows in each half.
+        int leftSize = (mid - lo) * ((lo - base) + (mid - base) + 1);
+        int rightSize = (hi - mid) * ((mid - base) + (hi - base) + 1);
+        int split = start + leftSize;
+        int leftEnd = squareRows(e, base, lo, mid, h, start, zeDefault(leftSize));
+        int rightEnd = squareRows(e, base, mid, hi, h, split, zeDefault(rightSize));
+        return mergeProducts(h, start, leftEnd, split, rightEnd, ze);
+    }
+
+    /**
      * Default zero-elimination policy: eliminate zeros when the (static)
      * result length exceeds 16.
      */
@@ -353,6 +396,11 @@ public final class ExpansionArithmetic {
         boolean zeHigh = zeDefault((eEnd - eMid) * fLen * 2);
         int h1End = expansionTimes(e, eBegin, eMid, f, fBegin, fEnd, h, hBegin, zeLow);
         int h2End = expansionTimes(e, eMid, eEnd, f, fBegin, fEnd, h, hMid, zeHigh);
+        return mergeProducts(h, hBegin, h1End, hMid, h2End, ze);
+    }
+
+    private static int mergeProducts(double[] h, int hBegin, int h1End,
+                                     int hMid, int h2End, boolean ze) {
         // Merge the two adjacent sub-products; the inputs are copied out first
         // because fastExpansionSum requires a disjoint output region.
         double[] tmpE = Arrays.copyOfRange(h, hBegin, h1End);
@@ -364,6 +412,41 @@ public final class ExpansionArithmetic {
     // ------------------------------------------------------------------
     // Sign extraction
     // ------------------------------------------------------------------
+
+    /**
+     * Sign of e +/- f without writing the merged expansion. As in
+     * fastExpansionSum, merge by magnitude and accumulate with TwoSum.
+     * If cancellation leaves a zero head, the last nonzero tail decides.
+     */
+    public static int expansionSumSign(double[] e, int ei, int eEnd,
+                                       double[] f, int fi, int fEnd, boolean subtract) {
+        double q = 0.0, last = 0.0;
+        while (ei < eEnd || fi < fEnd) {
+            double x;
+            if (fi == fEnd || (ei < eEnd && Math.abs(e[ei]) < Math.abs(f[fi]))) {
+                x = e[ei++];
+            } else {
+                x = subtract ? -f[fi++] : f[fi++];
+            }
+            double next = q + x;
+            double tail = twoSumTail(q, x, next);
+            if (tail != 0.0) last = tail;
+            q = next;
+        }
+        return (int) Math.signum(q != 0.0 ? q : last);
+    }
+
+    /** Sign of e + b, retaining only the last nonzero component of growExpansion. */
+    public static int growExpansionSign(double[] e, int begin, int end, double b) {
+        double last = 0.0;
+        for (int i = begin; i < end; i++) {
+            double next = e[i] + b;
+            double tail = twoSumTail(e[i], b, next);
+            if (tail != 0.0) last = tail;
+            b = next;
+        }
+        return (int) Math.signum(b != 0.0 ? b : last);
+    }
 
     /**
      * Sign of the expansion {@code e[begin, end)}: the sign of its last

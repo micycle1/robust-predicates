@@ -65,7 +65,7 @@ public final class RobustPredicates {
     }
 
     static int orient2dStageB(double ax, double ay, double bx, double by, double cx, double cy) {
-        final double[] buf = new double[12];
+        final double[] buf = new double[8];
         final double d0 = bx - ax;
         if (ExpansionArithmetic.twoDiffTail(bx, ax, d0) != 0.0) {
             return SIGN_UNCERTAIN;
@@ -88,20 +88,18 @@ public final class RobustPredicates {
         buf[5] = d4;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, true, false);
-        return ExpansionArithmetic.signOf(buf, 8, e6);
+        return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, true);
     }
 
     static int orient2dStageD(double ax, double ay, double bx, double by, double cx, double cy) {
-        final double[] buf = new double[40];
+        final double[] buf = new double[24];
         final int e0 = ExpansionArithmetic.twoDiff(bx, ax, buf, 0, false);
         final int e1 = ExpansionArithmetic.twoDiff(cy, ay, buf, 2, false);
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
         final int e3 = ExpansionArithmetic.twoDiff(cx, ax, buf, 12, false);
         final int e4 = ExpansionArithmetic.twoDiff(by, ay, buf, 14, false);
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 12, e3, buf, 14, e4, buf, 16, false);
-        final int e6 = ExpansionArithmetic.fastExpansionSum(buf, 4, e2, buf, 16, e5, buf, 24, false, true, false);
-        return ExpansionArithmetic.signOf(buf, 24, e6);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e2, buf, 16, e5, true);
     }
 
     /** Positive iff {@code d} lies below the plane through {@code a, b, c}, where "below" means {@code a, b, c} appear counterclockwise when viewed from above the plane; zero iff coplanar. */
@@ -176,7 +174,7 @@ public final class RobustPredicates {
     }
 
     static int orient3dStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
-        final double[] buf = new double[97];
+        final double[] buf = new double[73];
         final double d0 = ax - dx;
         if (ExpansionArithmetic.twoDiffTail(ax, dx, d0) != 0.0) {
             return SIGN_UNCERTAIN;
@@ -235,12 +233,11 @@ public final class RobustPredicates {
         final int e18 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 1, 2, buf, 58, false);
         final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
-        final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 40, e16, buf, 65, e21, buf, 73, false, false, true);
-        return ExpansionArithmetic.signOf(buf, 73, e22);
+        return ExpansionArithmetic.expansionSumSign(buf, 40, e16, buf, 65, e21, false);
     }
 
     static int orient3dStageD(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
-        final double[] buf = new double[626];
+        final double[] buf = new double[434];
         final int e0 = ExpansionArithmetic.twoDiff(ax, dx, buf, 0, false);
         final int e1 = ExpansionArithmetic.twoDiff(by, dy, buf, 2, false);
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
@@ -263,8 +260,7 @@ public final class RobustPredicates {
         final int e19 = ExpansionArithmetic.fastExpansionSum(buf, 336, e17, buf, 344, e18, buf, 352, false, true, false);
         final int e20 = ExpansionArithmetic.twoDiff(az, dz, buf, 368, false);
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 352, e19, buf, 368, e20, buf, 370, true);
-        final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 208, e16, buf, 370, e21, buf, 434, false, false, true);
-        return ExpansionArithmetic.signOf(buf, 434, e22);
+        return ExpansionArithmetic.expansionSumSign(buf, 208, e16, buf, 370, e21, false);
     }
 
     /** Positive iff {@code d} lies inside the circle through {@code a, b, c} (counterclockwise {@code abc}, y axis up); zero iff cocircular. */
@@ -354,7 +350,7 @@ public final class RobustPredicates {
     }
 
     static int incircleStageB(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
-        final double[] buf = new double[310];
+        final double[] buf = new double[214];
         final double d0 = ax - dx;
         if (ExpansionArithmetic.twoDiffTail(ax, dx, d0) != 0.0) {
             return SIGN_UNCERTAIN;
@@ -385,38 +381,37 @@ public final class RobustPredicates {
             return SIGN_UNCERTAIN;
         }
         buf[15] = d9;
-        final int e1 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 0, 1, buf, 1, false);
-        final int e3 = ExpansionArithmetic.expansionTimes(buf, 3, 4, buf, 3, 4, buf, 4, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, 1, buf, 1, false);
+        final int e3 = ExpansionArithmetic.expansionSquare(buf, 3, 4, buf, 4, false);
         final int e4 = ExpansionArithmetic.expansionSum(buf, 1, e1, buf, 4, e3, buf, 6, false, false, false);
         final int e7 = ExpansionArithmetic.expansionTimes(buf, 10, 11, buf, 11, 12, buf, 12, false);
         final int e10 = ExpansionArithmetic.expansionTimes(buf, 14, 15, buf, 15, 16, buf, 16, false);
         final int e11 = ExpansionArithmetic.expansionSum(buf, 12, e7, buf, 16, e10, buf, 18, false, true, false);
         final int e12 = ExpansionArithmetic.expansionTimes(buf, 6, e4, buf, 18, e11, buf, 22, true);
-        final int e13 = ExpansionArithmetic.expansionTimes(buf, 10, 11, buf, 10, 11, buf, 54, false);
-        final int e14 = ExpansionArithmetic.expansionTimes(buf, 14, 15, buf, 14, 15, buf, 56, false);
+        final int e13 = ExpansionArithmetic.expansionSquare(buf, 10, 11, buf, 54, false);
+        final int e14 = ExpansionArithmetic.expansionSquare(buf, 14, 15, buf, 56, false);
         final int e15 = ExpansionArithmetic.expansionSum(buf, 54, e13, buf, 56, e14, buf, 58, false, false, false);
         final int e16 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 11, 12, buf, 62, false);
         final int e17 = ExpansionArithmetic.expansionTimes(buf, 3, 4, buf, 15, 16, buf, 64, false);
         final int e18 = ExpansionArithmetic.expansionSum(buf, 62, e16, buf, 64, e17, buf, 66, false, true, false);
         final int e19 = ExpansionArithmetic.expansionTimes(buf, 58, e15, buf, 66, e18, buf, 70, true);
         final int e20 = ExpansionArithmetic.fastExpansionSum(buf, 22, e12, buf, 70, e19, buf, 102, false, true, true);
-        final int e21 = ExpansionArithmetic.expansionTimes(buf, 15, 16, buf, 15, 16, buf, 166, false);
-        final int e22 = ExpansionArithmetic.expansionTimes(buf, 11, 12, buf, 11, 12, buf, 168, false);
+        final int e21 = ExpansionArithmetic.expansionSquare(buf, 15, 16, buf, 166, false);
+        final int e22 = ExpansionArithmetic.expansionSquare(buf, 11, 12, buf, 168, false);
         final int e23 = ExpansionArithmetic.expansionSum(buf, 166, e21, buf, 168, e22, buf, 170, false, false, false);
         final int e24 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 14, 15, buf, 174, false);
         final int e25 = ExpansionArithmetic.expansionTimes(buf, 3, 4, buf, 10, 11, buf, 176, false);
         final int e26 = ExpansionArithmetic.expansionSum(buf, 174, e24, buf, 176, e25, buf, 178, false, true, false);
         final int e27 = ExpansionArithmetic.expansionTimes(buf, 170, e23, buf, 178, e26, buf, 182, true);
-        final int e28 = ExpansionArithmetic.fastExpansionSum(buf, 102, e20, buf, 182, e27, buf, 214, false, false, true);
-        return ExpansionArithmetic.signOf(buf, 214, e28);
+        return ExpansionArithmetic.expansionSumSign(buf, 102, e20, buf, 182, e27, false);
     }
 
     static int incircleStageD(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
-        final double[] buf = new double[3252];
+        final double[] buf = new double[2100];
         final int e0 = ExpansionArithmetic.twoDiff(ax, dx, buf, 0, false);
-        final int e1 = ExpansionArithmetic.twoSquare(buf, 0, e0, buf, 2, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 2, false);
         final int e2 = ExpansionArithmetic.twoDiff(ay, dy, buf, 8, false);
-        final int e3 = ExpansionArithmetic.twoSquare(buf, 8, e2, buf, 10, false);
+        final int e3 = ExpansionArithmetic.expansionSquare(buf, 8, e2, buf, 10, false);
         final int e4 = ExpansionArithmetic.fastExpansionSum(buf, 2, e1, buf, 10, e3, buf, 16, false, false, false);
         final int e5 = ExpansionArithmetic.twoDiff(bx, dx, buf, 28, false);
         final int e6 = ExpansionArithmetic.twoDiff(cy, dy, buf, 30, false);
@@ -426,23 +421,22 @@ public final class RobustPredicates {
         final int e10 = ExpansionArithmetic.expansionTimes(buf, 40, e8, buf, 42, e9, buf, 44, false);
         final int e11 = ExpansionArithmetic.fastExpansionSum(buf, 32, e7, buf, 44, e10, buf, 52, false, true, false);
         final int e12 = ExpansionArithmetic.expansionTimes(buf, 16, e4, buf, 52, e11, buf, 68, true);
-        final int e13 = ExpansionArithmetic.twoSquare(buf, 28, e5, buf, 452, false);
-        final int e14 = ExpansionArithmetic.twoSquare(buf, 40, e8, buf, 458, false);
+        final int e13 = ExpansionArithmetic.expansionSquare(buf, 28, e5, buf, 452, false);
+        final int e14 = ExpansionArithmetic.expansionSquare(buf, 40, e8, buf, 458, false);
         final int e15 = ExpansionArithmetic.fastExpansionSum(buf, 452, e13, buf, 458, e14, buf, 464, false, false, false);
         final int e16 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 30, e6, buf, 476, false);
         final int e17 = ExpansionArithmetic.expansionTimes(buf, 8, e2, buf, 42, e9, buf, 484, false);
         final int e18 = ExpansionArithmetic.fastExpansionSum(buf, 476, e16, buf, 484, e17, buf, 492, false, true, false);
         final int e19 = ExpansionArithmetic.expansionTimes(buf, 464, e15, buf, 492, e18, buf, 508, true);
         final int e20 = ExpansionArithmetic.fastExpansionSum(buf, 68, e12, buf, 508, e19, buf, 892, false, true, true);
-        final int e21 = ExpansionArithmetic.twoSquare(buf, 42, e9, buf, 1660, false);
-        final int e22 = ExpansionArithmetic.twoSquare(buf, 30, e6, buf, 1666, false);
+        final int e21 = ExpansionArithmetic.expansionSquare(buf, 42, e9, buf, 1660, false);
+        final int e22 = ExpansionArithmetic.expansionSquare(buf, 30, e6, buf, 1666, false);
         final int e23 = ExpansionArithmetic.fastExpansionSum(buf, 1660, e21, buf, 1666, e22, buf, 1672, false, false, false);
         final int e24 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 40, e8, buf, 1684, false);
         final int e25 = ExpansionArithmetic.expansionTimes(buf, 8, e2, buf, 28, e5, buf, 1692, false);
         final int e26 = ExpansionArithmetic.fastExpansionSum(buf, 1684, e24, buf, 1692, e25, buf, 1700, false, true, false);
         final int e27 = ExpansionArithmetic.expansionTimes(buf, 1672, e23, buf, 1700, e26, buf, 1716, true);
-        final int e28 = ExpansionArithmetic.fastExpansionSum(buf, 892, e20, buf, 1716, e27, buf, 2100, false, false, true);
-        return ExpansionArithmetic.signOf(buf, 2100, e28);
+        return ExpansionArithmetic.expansionSumSign(buf, 892, e20, buf, 1716, e27, false);
     }
 
     /** Sign of {@code (a-p) dot (b-p)}. Negative iff {@code p} lies inside the circle having {@code ab} as its diameter; zero iff {@code p} lies on that circle (equivalently, {@code angle apb} is a right angle). */
@@ -484,7 +478,7 @@ public final class RobustPredicates {
     }
 
     static int diametralCircle2dStageB(double ax, double ay, double bx, double by, double px, double py) {
-        final double[] buf = new double[12];
+        final double[] buf = new double[8];
         final double d0 = ax - px;
         if (ExpansionArithmetic.twoDiffTail(ax, px, d0) != 0.0) {
             return SIGN_UNCERTAIN;
@@ -507,20 +501,18 @@ public final class RobustPredicates {
         buf[5] = d4;
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, false, false);
-        return ExpansionArithmetic.signOf(buf, 8, e6);
+        return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, false);
     }
 
     static int diametralCircle2dStageD(double ax, double ay, double bx, double by, double px, double py) {
-        final double[] buf = new double[40];
+        final double[] buf = new double[24];
         final int e0 = ExpansionArithmetic.twoDiff(ax, px, buf, 0, false);
         final int e1 = ExpansionArithmetic.twoDiff(bx, px, buf, 2, false);
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
         final int e3 = ExpansionArithmetic.twoDiff(ay, py, buf, 12, false);
         final int e4 = ExpansionArithmetic.twoDiff(by, py, buf, 14, false);
         final int e5 = ExpansionArithmetic.expansionTimes(buf, 12, e3, buf, 14, e4, buf, 16, false);
-        final int e6 = ExpansionArithmetic.fastExpansionSum(buf, 4, e2, buf, 16, e5, buf, 24, false, false, false);
-        return ExpansionArithmetic.signOf(buf, 24, e6);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e2, buf, 16, e5, false);
     }
 
     /** Positive iff {@code e} lies inside the sphere through {@code a, b, c, d}, where the four points are ordered so that {@code orient3d(a, b, c, d)} is positive; zero iff cospherical. */
@@ -712,7 +704,7 @@ public final class RobustPredicates {
     }
 
     static int insphereStageB(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {
-        final double[] buf = new double[4124];
+        final double[] buf = new double[2972];
         final double d0 = dx - ex;
         if (ExpansionArithmetic.twoDiffTail(dx, ex, d0) != 0.0) {
             return SIGN_UNCERTAIN;
@@ -787,10 +779,10 @@ public final class RobustPredicates {
         final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
         final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 40, e16, buf, 65, e21, buf, 73, false, false, true);
-        final int e24 = ExpansionArithmetic.expansionTimes(buf, 97, 98, buf, 97, 98, buf, 98, false);
-        final int e26 = ExpansionArithmetic.expansionTimes(buf, 100, 101, buf, 100, 101, buf, 101, false);
+        final int e24 = ExpansionArithmetic.expansionSquare(buf, 97, 98, buf, 98, false);
+        final int e26 = ExpansionArithmetic.expansionSquare(buf, 100, 101, buf, 101, false);
         final int e27 = ExpansionArithmetic.expansionSum(buf, 98, e24, buf, 101, e26, buf, 103, false, false, false);
-        final int e29 = ExpansionArithmetic.expansionTimes(buf, 107, 108, buf, 107, 108, buf, 108, false);
+        final int e29 = ExpansionArithmetic.expansionSquare(buf, 107, 108, buf, 108, false);
         final int e30 = ExpansionArithmetic.expansionSum(buf, 103, e27, buf, 108, e29, buf, 110, false, false, false);
         final int e31 = ExpansionArithmetic.expansionTimes(buf, 73, e22, buf, 110, e30, buf, 116, true);
         final int e32 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 107, 108, buf, 404, false);
@@ -804,10 +796,10 @@ public final class RobustPredicates {
         final int e40 = ExpansionArithmetic.expansionSum(buf, 444, e38, buf, 446, e39, buf, 448, false, true, false);
         final int e41 = ExpansionArithmetic.expansionTimes(buf, 448, e40, buf, 64, 65, buf, 452, false);
         final int e42 = ExpansionArithmetic.fastExpansionSum(buf, 428, e37, buf, 452, e41, buf, 460, false, false, true);
-        final int e43 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 24, 25, buf, 484, false);
-        final int e44 = ExpansionArithmetic.expansionTimes(buf, 21, 22, buf, 21, 22, buf, 486, false);
+        final int e43 = ExpansionArithmetic.expansionSquare(buf, 24, 25, buf, 484, false);
+        final int e44 = ExpansionArithmetic.expansionSquare(buf, 21, 22, buf, 486, false);
         final int e45 = ExpansionArithmetic.expansionSum(buf, 484, e43, buf, 486, e44, buf, 488, false, false, false);
-        final int e46 = ExpansionArithmetic.expansionTimes(buf, 12, 13, buf, 12, 13, buf, 492, false);
+        final int e46 = ExpansionArithmetic.expansionSquare(buf, 12, 13, buf, 492, false);
         final int e47 = ExpansionArithmetic.expansionSum(buf, 488, e45, buf, 492, e46, buf, 494, false, false, false);
         final int e48 = ExpansionArithmetic.expansionTimes(buf, 460, e42, buf, 494, e47, buf, 500, true);
         final int e49 = ExpansionArithmetic.fastExpansionSum(buf, 116, e31, buf, 500, e48, buf, 788, false, true, true);
@@ -819,10 +811,10 @@ public final class RobustPredicates {
         final int e55 = ExpansionArithmetic.expansionSum(buf, 1396, e53, buf, 1398, e54, buf, 1400, false, true, false);
         final int e56 = ExpansionArithmetic.expansionTimes(buf, 1400, e55, buf, 64, 65, buf, 1404, false);
         final int e57 = ExpansionArithmetic.fastExpansionSum(buf, 1380, e52, buf, 1404, e56, buf, 1412, false, false, true);
-        final int e58 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 4, 5, buf, 1436, false);
-        final int e59 = ExpansionArithmetic.expansionTimes(buf, 1, 2, buf, 1, 2, buf, 1438, false);
+        final int e58 = ExpansionArithmetic.expansionSquare(buf, 4, 5, buf, 1436, false);
+        final int e59 = ExpansionArithmetic.expansionSquare(buf, 1, 2, buf, 1438, false);
         final int e60 = ExpansionArithmetic.expansionSum(buf, 1436, e58, buf, 1438, e59, buf, 1440, false, false, false);
-        final int e61 = ExpansionArithmetic.expansionTimes(buf, 31, 32, buf, 31, 32, buf, 1444, false);
+        final int e61 = ExpansionArithmetic.expansionSquare(buf, 31, 32, buf, 1444, false);
         final int e62 = ExpansionArithmetic.expansionSum(buf, 1440, e60, buf, 1444, e61, buf, 1446, false, false, false);
         final int e63 = ExpansionArithmetic.expansionTimes(buf, 1412, e57, buf, 1446, e62, buf, 1452, true);
         final int e64 = ExpansionArithmetic.fastExpansionSum(buf, 788, e49, buf, 1452, e63, buf, 1740, false, false, true);
@@ -831,18 +823,17 @@ public final class RobustPredicates {
         final int e67 = ExpansionArithmetic.fastExpansionSum(buf, 2604, e65, buf, 2612, e66, buf, 2620, false, true, false);
         final int e68 = ExpansionArithmetic.expansionTimes(buf, 1400, e55, buf, 31, 32, buf, 2636, false);
         final int e69 = ExpansionArithmetic.fastExpansionSum(buf, 2620, e67, buf, 2636, e68, buf, 2644, false, false, true);
-        final int e70 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 0, 1, buf, 2668, false);
-        final int e71 = ExpansionArithmetic.expansionTimes(buf, 5, 6, buf, 5, 6, buf, 2670, false);
+        final int e70 = ExpansionArithmetic.expansionSquare(buf, 0, 1, buf, 2668, false);
+        final int e71 = ExpansionArithmetic.expansionSquare(buf, 5, 6, buf, 2670, false);
         final int e72 = ExpansionArithmetic.expansionSum(buf, 2668, e70, buf, 2670, e71, buf, 2672, false, false, false);
-        final int e73 = ExpansionArithmetic.expansionTimes(buf, 64, 65, buf, 64, 65, buf, 2676, false);
+        final int e73 = ExpansionArithmetic.expansionSquare(buf, 64, 65, buf, 2676, false);
         final int e74 = ExpansionArithmetic.expansionSum(buf, 2672, e72, buf, 2676, e73, buf, 2678, false, false, false);
         final int e75 = ExpansionArithmetic.expansionTimes(buf, 2644, e69, buf, 2678, e74, buf, 2684, true);
-        final int e76 = ExpansionArithmetic.fastExpansionSum(buf, 1740, e64, buf, 2684, e75, buf, 2972, false, true, true);
-        return ExpansionArithmetic.signOf(buf, 2972, e76);
+        return ExpansionArithmetic.expansionSumSign(buf, 1740, e64, buf, 2684, e75, true);
     }
 
     static int insphereStageD(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {
-        final double[] buf = new double[92312];
+        final double[] buf = new double[64664];
         final int e0 = ExpansionArithmetic.twoDiff(dx, ex, buf, 0, false);
         final int e1 = ExpansionArithmetic.twoDiff(cy, ey, buf, 2, false);
         final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
@@ -867,12 +858,12 @@ public final class RobustPredicates {
         final int e21 = ExpansionArithmetic.expansionTimes(buf, 352, e19, buf, 368, e20, buf, 370, true);
         final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 208, e16, buf, 370, e21, buf, 434, false, false, true);
         final int e23 = ExpansionArithmetic.twoDiff(ax, ex, buf, 626, false);
-        final int e24 = ExpansionArithmetic.twoSquare(buf, 626, e23, buf, 628, false);
+        final int e24 = ExpansionArithmetic.expansionSquare(buf, 626, e23, buf, 628, false);
         final int e25 = ExpansionArithmetic.twoDiff(ay, ey, buf, 634, false);
-        final int e26 = ExpansionArithmetic.twoSquare(buf, 634, e25, buf, 636, false);
+        final int e26 = ExpansionArithmetic.expansionSquare(buf, 634, e25, buf, 636, false);
         final int e27 = ExpansionArithmetic.fastExpansionSum(buf, 628, e24, buf, 636, e26, buf, 642, false, false, false);
         final int e28 = ExpansionArithmetic.twoDiff(az, ez, buf, 654, false);
-        final int e29 = ExpansionArithmetic.twoSquare(buf, 654, e28, buf, 656, false);
+        final int e29 = ExpansionArithmetic.expansionSquare(buf, 654, e28, buf, 656, false);
         final int e30 = ExpansionArithmetic.fastExpansionSum(buf, 642, e27, buf, 656, e29, buf, 662, false, false, true);
         final int e31 = ExpansionArithmetic.expansionTimes(buf, 434, e22, buf, 662, e30, buf, 680, true);
         final int e32 = ExpansionArithmetic.expansionTimes(buf, 24, e6, buf, 654, e28, buf, 7592, true);
@@ -886,10 +877,10 @@ public final class RobustPredicates {
         final int e40 = ExpansionArithmetic.fastExpansionSum(buf, 7880, e38, buf, 7888, e39, buf, 7896, false, true, false);
         final int e41 = ExpansionArithmetic.expansionTimes(buf, 7896, e40, buf, 368, e20, buf, 7912, true);
         final int e42 = ExpansionArithmetic.fastExpansionSum(buf, 7752, e37, buf, 7912, e41, buf, 7976, false, false, true);
-        final int e43 = ExpansionArithmetic.twoSquare(buf, 116, e11, buf, 8168, false);
-        final int e44 = ExpansionArithmetic.twoSquare(buf, 106, e9, buf, 8174, false);
+        final int e43 = ExpansionArithmetic.expansionSquare(buf, 116, e11, buf, 8168, false);
+        final int e44 = ExpansionArithmetic.expansionSquare(buf, 106, e9, buf, 8174, false);
         final int e45 = ExpansionArithmetic.fastExpansionSum(buf, 8168, e43, buf, 8174, e44, buf, 8180, false, false, false);
-        final int e46 = ExpansionArithmetic.twoSquare(buf, 40, e7, buf, 8192, false);
+        final int e46 = ExpansionArithmetic.expansionSquare(buf, 40, e7, buf, 8192, false);
         final int e47 = ExpansionArithmetic.fastExpansionSum(buf, 8180, e45, buf, 8192, e46, buf, 8198, false, false, true);
         final int e48 = ExpansionArithmetic.expansionTimes(buf, 7976, e42, buf, 8198, e47, buf, 8216, true);
         final int e49 = ExpansionArithmetic.fastExpansionSum(buf, 680, e31, buf, 8216, e48, buf, 15128, false, true, true);
@@ -901,10 +892,10 @@ public final class RobustPredicates {
         final int e55 = ExpansionArithmetic.fastExpansionSum(buf, 29208, e53, buf, 29216, e54, buf, 29224, false, true, false);
         final int e56 = ExpansionArithmetic.expansionTimes(buf, 29224, e55, buf, 368, e20, buf, 29240, true);
         final int e57 = ExpansionArithmetic.fastExpansionSum(buf, 29080, e52, buf, 29240, e56, buf, 29304, false, false, true);
-        final int e58 = ExpansionArithmetic.twoSquare(buf, 12, e3, buf, 29496, false);
-        final int e59 = ExpansionArithmetic.twoSquare(buf, 2, e1, buf, 29502, false);
+        final int e58 = ExpansionArithmetic.expansionSquare(buf, 12, e3, buf, 29496, false);
+        final int e59 = ExpansionArithmetic.expansionSquare(buf, 2, e1, buf, 29502, false);
         final int e60 = ExpansionArithmetic.fastExpansionSum(buf, 29496, e58, buf, 29502, e59, buf, 29508, false, false, false);
-        final int e61 = ExpansionArithmetic.twoSquare(buf, 142, e14, buf, 29520, false);
+        final int e61 = ExpansionArithmetic.expansionSquare(buf, 142, e14, buf, 29520, false);
         final int e62 = ExpansionArithmetic.fastExpansionSum(buf, 29508, e60, buf, 29520, e61, buf, 29526, false, false, true);
         final int e63 = ExpansionArithmetic.expansionTimes(buf, 29304, e57, buf, 29526, e62, buf, 29544, true);
         final int e64 = ExpansionArithmetic.fastExpansionSum(buf, 15128, e49, buf, 29544, e63, buf, 36456, false, false, true);
@@ -913,13 +904,12 @@ public final class RobustPredicates {
         final int e67 = ExpansionArithmetic.fastExpansionSum(buf, 57192, e65, buf, 57256, e66, buf, 57320, false, true, true);
         final int e68 = ExpansionArithmetic.expansionTimes(buf, 29224, e55, buf, 142, e14, buf, 57448, true);
         final int e69 = ExpansionArithmetic.fastExpansionSum(buf, 57320, e67, buf, 57448, e68, buf, 57512, false, false, true);
-        final int e70 = ExpansionArithmetic.twoSquare(buf, 0, e0, buf, 57704, false);
-        final int e71 = ExpansionArithmetic.twoSquare(buf, 14, e4, buf, 57710, false);
+        final int e70 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 57704, false);
+        final int e71 = ExpansionArithmetic.expansionSquare(buf, 14, e4, buf, 57710, false);
         final int e72 = ExpansionArithmetic.fastExpansionSum(buf, 57704, e70, buf, 57710, e71, buf, 57716, false, false, false);
-        final int e73 = ExpansionArithmetic.twoSquare(buf, 368, e20, buf, 57728, false);
+        final int e73 = ExpansionArithmetic.expansionSquare(buf, 368, e20, buf, 57728, false);
         final int e74 = ExpansionArithmetic.fastExpansionSum(buf, 57716, e72, buf, 57728, e73, buf, 57734, false, false, true);
         final int e75 = ExpansionArithmetic.expansionTimes(buf, 57512, e69, buf, 57734, e74, buf, 57752, true);
-        final int e76 = ExpansionArithmetic.fastExpansionSum(buf, 36456, e64, buf, 57752, e75, buf, 64664, false, true, true);
-        return ExpansionArithmetic.signOf(buf, 64664, e76);
+        return ExpansionArithmetic.expansionSumSign(buf, 36456, e64, buf, 57752, e75, true);
     }
 }

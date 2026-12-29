@@ -117,6 +117,10 @@ class ExpansionArithmeticTest {
 
             boolean ze = i % 2 == 0;
             double[] h = new double[8];
+            assertEquals(sum(e, 0, eEnd).compareTo(sum(f, 0, fEnd)),
+                    ExpansionArithmetic.expansionSumSign(e, 0, eEnd, f, 0, fEnd, true));
+            assertEquals(sum(e, 0, eEnd).add(sum(f, 0, fEnd)).signum(),
+                    ExpansionArithmetic.expansionSumSign(e, 0, eEnd, f, 0, fEnd, false));
 
             int hEnd = ExpansionArithmetic.fastExpansionSum(e, 0, eEnd, f, 0, fEnd, h, 0,
                     false, false, ze);
@@ -185,6 +189,43 @@ class ExpansionArithmeticTest {
             assertEquals(0, value.multiply(value).compareTo(sum(h, 0, hEnd)),
                     "two-square value");
             assertNonoverlappingOrder(h, 0, hEnd);
+        }
+    }
+
+    @Test
+    void signSurvivesCancellationOfTheLeadingComponents() {
+        double[] a = { 99, -0x1p-150, 0, 0x1p-71, 1, 0 };
+        double[] b = { 0x1p-71, 0, 1 };
+        assertEquals(-1, ExpansionArithmetic.expansionSumSign(a, 1, 6, b, 0, 3, true));
+        assertEquals(1, ExpansionArithmetic.expansionSumSign(b, 0, 3, a, 1, 6, true));
+        assertEquals(0, ExpansionArithmetic.expansionSumSign(a, 1, 6, a, 1, 6, true));
+        assertEquals(1, ExpansionArithmetic.growExpansionSign(a, 1, 6, -1));
+    }
+
+    @Test
+    void triangularSquaresFitTheirSliceAndPreserveValue() {
+        Random random = new Random(4761);
+        for (int n = 1; n <= 32; n++) {
+            int start = n + 2;
+            int limit = start + n * (n + 1);
+            double[] buf = new double[limit + 1];
+            buf[start - 1] = buf[limit] = 42;
+            for (int trial = 0; trial < 32; trial++) {
+                for (int i = 0; i < n; i++) {
+                    // Separated groups of significant bits, including internal zeros.
+                    buf[i + 1] = trial == 0 ? 0 : Math.scalb((double) (random.nextInt(4095) - 2047), 26 * i - 400);
+                }
+                BigDecimal expected = sum(buf, 1, n + 1).pow(2);
+                for (boolean ze : new boolean[]{false, true}) {
+                    int end = ExpansionArithmetic.expansionSquare(buf, 1, n + 1, buf, start, ze);
+                    assertTrue(start < end && end <= limit);
+                    assertEquals(42, buf[start - 1]);
+                    assertEquals(42, buf[limit]);
+                    assertEquals(0, expected.compareTo(sum(buf, start, end)));
+                    assertNonoverlappingOrder(buf, start, end);
+                    assertEquals(expected.signum(), ExpansionArithmetic.signOf(buf, start, end));
+                }
+            }
         }
     }
 
