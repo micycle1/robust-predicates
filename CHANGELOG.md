@@ -1,0 +1,54 @@
+# Algorithm changelog
+
+This log tracks where the Java implementation differs from or extends
+[Bartels, Fisikopoulos and Weiser, *Fast floating-point filters for robust predicates* (2023)](https://doi.org/10.1007/s10543-023-00975-x).
+Sections 2.2–2.3 describe expansion arithmetic and sign evaluation. Section 4.1
+describes configurable stages in C++. The paper leaves the expansion buffer
+layout open, so storage comparisons below use an earlier Java revision.
+
+## Unreleased
+
+### 2026-12-29 · Reduce expansion storage (`f7bfb9e`)
+
+Both the interpreter and the Java generator use these optimizations in stages B
+and D. Stage A, its error bounds and the supported input range are unchanged.
+
+- **Sign-only final sums and differences.** Previously, the evaluator wrote the
+  final expansion into a dedicated slice and scanned it for the sign. It now
+  keeps the running sum and the last nonzero rounding residual. If the leading
+  terms cancel, that residual decides the sign. Intermediate sums still produce
+  expansions because later operations need their components.
+- **Symmetric squaring.** Previously, only two-component squares had a
+  specialized routine. For a repeated operand of length `n`, the evaluator now
+  computes each diagonal product once and doubles each distinct off-diagonal
+  product. Each product contributes at most two components, so a square reserves
+  `n(n + 1)` doubles instead of `2n²`. A 16-component square needs 272 slots
+  instead of 512. This relies on exact doubling within the supported range.
+
+#### Main buffer capacity
+
+Each cell gives the number of doubles reserved per invocation of that stage,
+before (`d6f5e0b`) and after (`f7bfb9e`). The counts exclude temporary arrays
+used to merge partial products. They do not measure runtime or total allocation.
+
+| Predicate | Stage B | Stage D |
+| --- | ---: | ---: |
+| `orient2d` | 12 → 8 | 40 → 24 |
+| `orient3d` | 97 → 73 | 626 → 434 |
+| `incircle` | 310 → 214 | 3,252 → 2,100 |
+| `diametralCircle2d` | 12 → 8 | 40 → 24 |
+| `insphere` | 4,124 → 2,972 | 92,312 → 64,664 |
+| Degree-six line-distance comparison (test case) | 1,128 → 400 | 50,304 → 13,728 |
+
+The [arithmetic tests](framework/src/test/java/com/github/micycle1/robustpredicates/expansion/ExpansionArithmeticTest.java)
+check cancellation, exact square values and output bounds.
+The [degree-six regression test](framework/src/test/java/com/github/micycle1/robustpredicates/expansion/ExpansionOptimizationTest.java)
+checks signs against `BigDecimal` and verifies the stage D capacity.
+
+## Java baseline (`d6f5e0b`)
+
+The [Java generator](framework/src/main/java/com/github/micycle1/robustpredicates/codegen/CodeGenerator.java)
+emits a fixed sequence for each generated predicate. Stage A applies a semi-static
+filter. Stage B uses shorter expansions if the input differences are exact.
+Otherwise stage D evaluates the full expression. The framework also supports
+[custom stage sequences](framework/src/main/java/com/github/micycle1/robustpredicates/filter/StagedPredicate.java).

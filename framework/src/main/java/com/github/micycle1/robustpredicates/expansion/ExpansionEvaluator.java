@@ -10,16 +10,18 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionSquare;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionSum;
+import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionSumSign;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionTimes;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.fastExpansionSum;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.growExpansion;
+import static com.github.micycle1.robustpredicates.ExpansionArithmetic.growExpansionSign;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.scaleExpansion;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.signOf;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoDiff;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoDiffTail;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoProduct;
-import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoSquare;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoSum;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.zeDefault;
 
@@ -50,6 +52,9 @@ public final class ExpansionEvaluator {
     private final int rootIndex;
 
     public ExpansionEvaluator(Expression root, boolean stageB) {
+        if (root.isLeaf()) {
+            throw new IllegalArgumentException("root must not be a leaf");
+        }
         this.stageB = stageB;
         EvaluationPlan plan = EvaluationPlan.of(root);
         List<Expression> internal = new ArrayList<>();
@@ -68,18 +73,17 @@ public final class ExpansionEvaluator {
         for (int i = 0; i < internal.size(); i++) {
             Expression node = internal.get(i);
             evalIndex.put(node, i);
-            sizes[i] = sizer.sizeOf(node);
+            // A final sum/difference returns its sign directly and owns no slice.
+            boolean signOnly = node == root && (node.op() == Op.SUM || node.op() == Op.DIFFERENCE);
+            sizes[i] = signOnly ? 0 : sizer.sizeOf(node);
             starts[i] = offset;
-            offset += sizes[i];
+            offset = Math.addExact(offset, sizes[i]);
             ze[i] = zeDefault(sizes[i]);
             isLeafDiff[i] = node.op() == Op.DIFFERENCE
                     && node.left().isLeaf() && node.right().isLeaf();
         }
         this.totalSize = offset;
         this.rootIndex = evalIndex.get(root);
-        if (evalIndex.get(root) == null) {
-            throw new IllegalArgumentException("root must not be a leaf");
-        }
     }
 
     /** Total scratch buffer size in doubles (for diagnostics). */
@@ -91,6 +95,7 @@ public final class ExpansionEvaluator {
      * Immutable view of the evaluation plan (internal nodes in dependency
      * order with their sizes, buffer offsets and policy flags) — used by the
      * code generator to emit exactly the calls this evaluator would make.
+     * A zero-sized root returns its sign directly without writing a slice.
      */
     public record Plan(List<Expression> evals, int[] sizes, int[] starts, boolean[] ze,
                        boolean[] leafDiff, int totalSize, int rootIndex) {
@@ -121,6 +126,7 @@ public final class ExpansionEvaluator {
                 if (twoDiffTail(l, r, x) != 0.0) {
                     return Sign.UNCERTAIN;
                 }
+                if (i == rootIndex) return (int) Math.signum(x);
                 buf[starts[i]] = x;
                 ends[i] = starts[i] + 1;
             }
@@ -140,6 +146,9 @@ public final class ExpansionEvaluator {
             switch (node.op()) {
                 case SUM, DIFFERENCE -> {
                     boolean minus = node.op() == Op.DIFFERENCE;
+                    if (i == rootIndex) {
+                        return sumSign(left, right, minus, args, buf, ends);
+                    }
                     if (leftLeaf && rightLeaf) {
                         double l = leafValue(left, args);
                         double r = leafValue(right, args);
@@ -181,9 +190,9 @@ public final class ExpansionEvaluator {
                         int li = evalIndex.get(left);
                         ends[i] = scaleExpansion(buf, starts[li], ends[li],
                                 leafValue(right, args), buf, start, zeI);
-                    } else if (left == right && sizes[evalIndex.get(left)] == 2) {
+                    } else if (left == right) {
                         int li = evalIndex.get(left);
-                        ends[i] = twoSquare(buf, starts[li], ends[li], buf, start, zeI);
+                        ends[i] = expansionSquare(buf, starts[li], ends[li], buf, start, zeI);
                     } else {
                         int li = evalIndex.get(left);
                         int ri = evalIndex.get(right);
@@ -196,6 +205,22 @@ public final class ExpansionEvaluator {
             }
         }
         return signOf(buf, starts[rootIndex], ends[rootIndex]);
+    }
+
+    private int sumSign(Expression left, Expression right, boolean minus,
+                        double[] args, double[] buf, int[] ends) {
+        if (left.isLeaf() && right.isLeaf()) {
+            double l = leafValue(left, args), r = leafValue(right, args);
+            return (int) Math.signum(minus ? l - r : l + r);
+        }
+        if (left.isLeaf() || right.isLeaf()) {
+            int i = evalIndex.get(left.isLeaf() ? right : left);
+            double b = leafValue(left.isLeaf() ? left : right, args);
+            int sign = growExpansionSign(buf, starts[i], ends[i], minus ? -b : b);
+            return minus && left.isLeaf() ? -sign : sign;
+        }
+        int li = evalIndex.get(left), ri = evalIndex.get(right);
+        return expansionSumSign(buf, starts[li], ends[li], buf, starts[ri], ends[ri], minus);
     }
 
     private static double leafValue(Expression leaf, double[] args) {

@@ -14,6 +14,8 @@ The generated predicates return the exact sign of their defining expression:
 
 This is useful for geometric algorithms such as Delaunay triangulation, convex hull construction, and mesh generation, where an incorrect sign near a degeneracy can cause failures.
 
+See the [algorithm changelog](CHANGELOG.md) for differences from the paper and changes to the expansion algorithms.
+
 ## What this repository contains
 
 The repository has two Maven modules.

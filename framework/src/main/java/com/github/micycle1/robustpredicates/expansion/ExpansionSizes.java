@@ -11,8 +11,8 @@ import java.util.Map;
  *
  * <p>Leaf: 1. Sum: {@code l + r}. Difference: {@code l + r}, except a
  * leaf-minus-leaf difference in stage B mode is assumed exact and has size 1.
- * Product: {@code 2*l*r}, except the square of a length-2 operand which needs
- * only 6 components.
+ * Product: {@code 2*l*r}, except a square of length n needs n*(n+1)
+ * components (one two-component product per triangular entry).
  */
 public final class ExpansionSizes {
 
@@ -38,14 +38,15 @@ public final class ExpansionSizes {
             return 1;
         }
         return switch (e.op()) {
-            case SUM -> sizeOf(e.left()) + sizeOf(e.right());
+            case SUM -> Math.addExact(sizeOf(e.left()), sizeOf(e.right()));
             case DIFFERENCE -> stageB && e.left().isLeaf() && e.right().isLeaf()
                     ? 1
-                    : sizeOf(e.left()) + sizeOf(e.right());
+                    : Math.addExact(sizeOf(e.left()), sizeOf(e.right()));
             case PRODUCT -> {
                 int l = sizeOf(e.left());
                 int r = sizeOf(e.right());
-                yield (e.left() == e.right() && l == 2 && r == 2) ? 6 : 2 * l * r;
+                yield e.left() == e.right() ? Math.multiplyExact(l, l + 1)
+                        : Math.multiplyExact(2, Math.multiplyExact(l, r));
             }
             default -> throw new IllegalArgumentException(
                     "unsupported operator in exact expression: " + e.op());
