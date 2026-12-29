@@ -8,6 +8,12 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Protected filter bounds
+
+Stage A keeps each product guard in evaluation order and adds the smallest
+positive subnormal to the final bound. Protected filters accept only strict
+separation from zero, following Theorem 1, part 2.
+
 ### 2026-12-29 · Reduce expansion storage (`f7bfb9e`)
 
 Both the interpreter and the Java generator use these optimizations in stages B

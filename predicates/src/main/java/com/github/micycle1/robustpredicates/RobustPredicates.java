@@ -48,18 +48,17 @@ public final class RobustPredicates {
         final double v11 = v8 * v10;
         final double v12 = v6 - v11;
         final double v14 = Math.abs(v6);
-        final double v15 = Math.abs(v11);
-        final double v16 = v14 + v15;
-        final double v18 = v16 + 0x1.0p-1021;
-        final double v19 = 0x1.7fffffe95f621p-52 * v18;
-        if (v12 > v19) {
+        final double v16 = v14 + 0x1.0p-1022;
+        final double v17 = Math.abs(v11);
+        final double v18 = v17 + 0x1.0p-1022;
+        final double v19 = v16 + v18;
+        final double v20 = 0x1.7fffffe95f621p-52 * v19;
+        final double v22 = v20 + 0x0.0000000000001p-1022;
+        if (v12 > v22) {
             return 1;
         }
-        if (v12 < -v19) {
+        if (v12 < -v22) {
             return -1;
-        }
-        if (v19 == 0.0 && v12 == 0.0) {
-            return 0;
         }
         return SIGN_UNCERTAIN;
     }
@@ -140,35 +139,38 @@ public final class RobustPredicates {
         final double v33 = v30 * v32;
         final double v34 = v27 + v33;
         final double v36 = Math.abs(v6);
-        final double v37 = Math.abs(v11);
-        final double v38 = v36 + v37;
-        final double v40 = v38 + 0x1.0p-1021;
-        final double v41 = Math.abs(v15);
-        final double v42 = v40 * v41;
-        final double v43 = Math.abs(v19);
-        final double v44 = Math.abs(v22);
-        final double v45 = v43 + v44;
-        final double v46 = v45 + 0x1.0p-1021;
-        final double v47 = Math.abs(v25);
-        final double v48 = v46 * v47;
-        final double v49 = v42 + v48;
-        final double v50 = Math.abs(v28);
-        final double v51 = Math.abs(v29);
-        final double v52 = v50 + v51;
-        final double v53 = v52 + 0x1.0p-1021;
-        final double v54 = Math.abs(v32);
-        final double v55 = v53 * v54;
-        final double v56 = v49 + v55;
-        final double v58 = v56 + 0x1.8p-1021;
-        final double v59 = 0x1.bffffff4afb15p-51 * v58;
-        if (v34 > v59) {
+        final double v38 = v36 + 0x1.0p-1022;
+        final double v39 = Math.abs(v11);
+        final double v40 = v39 + 0x1.0p-1022;
+        final double v41 = v38 + v40;
+        final double v42 = Math.abs(v15);
+        final double v43 = v41 * v42;
+        final double v44 = v43 + 0x1.0p-1022;
+        final double v45 = Math.abs(v19);
+        final double v46 = v45 + 0x1.0p-1022;
+        final double v47 = Math.abs(v22);
+        final double v48 = v47 + 0x1.0p-1022;
+        final double v49 = v46 + v48;
+        final double v50 = Math.abs(v25);
+        final double v51 = v49 * v50;
+        final double v52 = v51 + 0x1.0p-1022;
+        final double v53 = v44 + v52;
+        final double v54 = Math.abs(v28);
+        final double v55 = v54 + 0x1.0p-1022;
+        final double v56 = Math.abs(v29);
+        final double v57 = v56 + 0x1.0p-1022;
+        final double v58 = v55 + v57;
+        final double v59 = Math.abs(v32);
+        final double v60 = v58 * v59;
+        final double v61 = v60 + 0x1.0p-1022;
+        final double v62 = v53 + v61;
+        final double v63 = 0x1.bffffff4afb15p-51 * v62;
+        final double v65 = v63 + 0x0.0000000000001p-1022;
+        if (v34 > v65) {
             return 1;
         }
-        if (v34 < -v59) {
+        if (v34 < -v65) {
             return -1;
-        }
-        if (v59 == 0.0 && v34 == 0.0) {
-            return 0;
         }
         return SIGN_UNCERTAIN;
     }
@@ -307,44 +309,50 @@ public final class RobustPredicates {
         final double v35 = v31 * v34;
         final double v36 = v28 + v35;
         final double v38 = Math.abs(v3);
-        final double v39 = Math.abs(v7);
-        final double v40 = v38 + v39;
-        final double v42 = v40 + 0x1.0p-1021;
-        final double v43 = Math.abs(v13);
-        final double v44 = Math.abs(v18);
-        final double v45 = v43 + v44;
-        final double v46 = v45 + 0x1.0p-1021;
-        final double v47 = v42 * v46;
-        final double v48 = Math.abs(v21);
-        final double v49 = Math.abs(v22);
-        final double v50 = v48 + v49;
-        final double v51 = v50 + 0x1.0p-1021;
-        final double v52 = Math.abs(v24);
-        final double v53 = Math.abs(v25);
-        final double v54 = v52 + v53;
-        final double v55 = v54 + 0x1.0p-1021;
-        final double v56 = v51 * v55;
-        final double v57 = v47 + v56;
-        final double v58 = Math.abs(v29);
-        final double v59 = Math.abs(v30);
-        final double v60 = v58 + v59;
-        final double v61 = v60 + 0x1.0p-1021;
-        final double v62 = Math.abs(v32);
-        final double v63 = Math.abs(v33);
-        final double v64 = v62 + v63;
-        final double v65 = v64 + 0x1.0p-1021;
-        final double v66 = v61 * v65;
-        final double v67 = v57 + v66;
-        final double v69 = v67 + 0x1.8p-1021;
-        final double v70 = 0x1.3ffffff4afb15p-50 * v69;
-        if (v36 > v70) {
+        final double v40 = v38 + 0x1.0p-1022;
+        final double v41 = Math.abs(v7);
+        final double v42 = v41 + 0x1.0p-1022;
+        final double v43 = v40 + v42;
+        final double v44 = Math.abs(v13);
+        final double v45 = v44 + 0x1.0p-1022;
+        final double v46 = Math.abs(v18);
+        final double v47 = v46 + 0x1.0p-1022;
+        final double v48 = v45 + v47;
+        final double v49 = v43 * v48;
+        final double v50 = v49 + 0x1.0p-1022;
+        final double v51 = Math.abs(v21);
+        final double v52 = v51 + 0x1.0p-1022;
+        final double v53 = Math.abs(v22);
+        final double v54 = v53 + 0x1.0p-1022;
+        final double v55 = v52 + v54;
+        final double v56 = Math.abs(v24);
+        final double v57 = v56 + 0x1.0p-1022;
+        final double v58 = Math.abs(v25);
+        final double v59 = v58 + 0x1.0p-1022;
+        final double v60 = v57 + v59;
+        final double v61 = v55 * v60;
+        final double v62 = v61 + 0x1.0p-1022;
+        final double v63 = v50 + v62;
+        final double v64 = Math.abs(v29);
+        final double v65 = v64 + 0x1.0p-1022;
+        final double v66 = Math.abs(v30);
+        final double v67 = v66 + 0x1.0p-1022;
+        final double v68 = v65 + v67;
+        final double v69 = Math.abs(v32);
+        final double v70 = v69 + 0x1.0p-1022;
+        final double v71 = Math.abs(v33);
+        final double v72 = v71 + 0x1.0p-1022;
+        final double v73 = v70 + v72;
+        final double v74 = v68 * v73;
+        final double v75 = v74 + 0x1.0p-1022;
+        final double v76 = v63 + v75;
+        final double v77 = 0x1.3ffffff4afb15p-50 * v76;
+        final double v79 = v77 + 0x0.0000000000001p-1022;
+        if (v36 > v79) {
             return 1;
         }
-        if (v36 < -v70) {
+        if (v36 < -v79) {
             return -1;
-        }
-        if (v70 == 0.0 && v36 == 0.0) {
-            return 0;
         }
         return SIGN_UNCERTAIN;
     }
@@ -461,18 +469,17 @@ public final class RobustPredicates {
         final double v11 = v8 * v10;
         final double v12 = v5 + v11;
         final double v14 = Math.abs(v5);
-        final double v15 = Math.abs(v11);
-        final double v16 = v14 + v15;
-        final double v18 = v16 + 0x1.0p-1021;
-        final double v19 = 0x1.7fffffe95f621p-52 * v18;
-        if (v12 > v19) {
+        final double v16 = v14 + 0x1.0p-1022;
+        final double v17 = Math.abs(v11);
+        final double v18 = v17 + 0x1.0p-1022;
+        final double v19 = v16 + v18;
+        final double v20 = 0x1.7fffffe95f621p-52 * v19;
+        final double v22 = v20 + 0x0.0000000000001p-1022;
+        if (v12 > v22) {
             return 1;
         }
-        if (v12 < -v19) {
+        if (v12 < -v22) {
             return -1;
-        }
-        if (v19 == 0.0 && v12 == 0.0) {
-            return 0;
         }
         return SIGN_UNCERTAIN;
     }
@@ -607,98 +614,121 @@ public final class RobustPredicates {
         final double v90 = v84 * v89;
         final double v91 = v79 - v90;
         final double v93 = Math.abs(v6);
-        final double v94 = Math.abs(v11);
-        final double v95 = v93 + v94;
-        final double v97 = v95 + 0x1.0p-1021;
-        final double v98 = Math.abs(v15);
-        final double v99 = v97 * v98;
-        final double v100 = Math.abs(v19);
-        final double v101 = Math.abs(v22);
-        final double v102 = v100 + v101;
-        final double v103 = v102 + 0x1.0p-1021;
-        final double v104 = Math.abs(v25);
-        final double v105 = v103 * v104;
-        final double v106 = v99 + v105;
-        final double v107 = Math.abs(v28);
-        final double v108 = Math.abs(v29);
-        final double v109 = v107 + v108;
-        final double v110 = v109 + 0x1.0p-1021;
-        final double v111 = Math.abs(v32);
-        final double v112 = v110 * v111;
-        final double v113 = v106 + v112;
-        final double v115 = v113 + 0x1.8p-1021;
-        final double v116 = Math.abs(v37);
-        final double v117 = Math.abs(v40);
-        final double v118 = v116 + v117;
-        final double v119 = Math.abs(v44);
-        final double v120 = v118 + v119;
-        final double v121 = v120 + 0x1.8p-1021;
-        final double v122 = v115 * v121;
-        final double v123 = Math.abs(v43);
-        final double v124 = v97 * v123;
-        final double v125 = Math.abs(v48);
-        final double v126 = Math.abs(v49);
-        final double v127 = v125 + v126;
-        final double v128 = v127 + 0x1.0p-1021;
-        final double v129 = v128 * v104;
-        final double v130 = v124 + v129;
-        final double v131 = Math.abs(v53);
-        final double v132 = Math.abs(v54);
-        final double v133 = v131 + v132;
-        final double v134 = v133 + 0x1.0p-1021;
-        final double v135 = v134 * v111;
-        final double v136 = v130 + v135;
-        final double v137 = v136 + 0x1.8p-1021;
-        final double v138 = Math.abs(v58);
-        final double v139 = Math.abs(v59);
-        final double v140 = v138 + v139;
-        final double v141 = Math.abs(v61);
-        final double v142 = v140 + v141;
-        final double v143 = v142 + 0x1.8p-1021;
-        final double v144 = v137 * v143;
-        final double v145 = v122 + v144;
-        final double v146 = v103 * v123;
-        final double v147 = v128 * v98;
-        final double v148 = v146 + v147;
-        final double v149 = Math.abs(v68);
-        final double v150 = Math.abs(v69);
-        final double v151 = v149 + v150;
-        final double v152 = v151 + 0x1.0p-1021;
-        final double v153 = v152 * v111;
-        final double v154 = v148 + v153;
-        final double v155 = v154 + 0x1.8p-1021;
-        final double v156 = Math.abs(v73);
-        final double v157 = Math.abs(v74);
-        final double v158 = v156 + v157;
-        final double v159 = Math.abs(v76);
-        final double v160 = v158 + v159;
-        final double v161 = v160 + 0x1.8p-1021;
-        final double v162 = v155 * v161;
-        final double v163 = v145 + v162;
-        final double v164 = v110 * v123;
-        final double v165 = v134 * v98;
-        final double v166 = v164 + v165;
-        final double v167 = v152 * v104;
-        final double v168 = v166 + v167;
-        final double v169 = v168 + 0x1.8p-1021;
-        final double v170 = Math.abs(v85);
-        final double v171 = Math.abs(v86);
-        final double v172 = v170 + v171;
-        final double v173 = Math.abs(v88);
-        final double v174 = v172 + v173;
-        final double v175 = v174 + 0x1.8p-1021;
-        final double v176 = v169 * v175;
-        final double v177 = v163 + v176;
-        final double v179 = v177 + 0x1.0p-1020;
-        final double v180 = 0x1.fffffff4afb1ap-50 * v179;
-        if (v91 > v180) {
+        final double v95 = v93 + 0x1.0p-1022;
+        final double v96 = Math.abs(v11);
+        final double v97 = v96 + 0x1.0p-1022;
+        final double v98 = v95 + v97;
+        final double v99 = Math.abs(v15);
+        final double v100 = v98 * v99;
+        final double v101 = v100 + 0x1.0p-1022;
+        final double v102 = Math.abs(v19);
+        final double v103 = v102 + 0x1.0p-1022;
+        final double v104 = Math.abs(v22);
+        final double v105 = v104 + 0x1.0p-1022;
+        final double v106 = v103 + v105;
+        final double v107 = Math.abs(v25);
+        final double v108 = v106 * v107;
+        final double v109 = v108 + 0x1.0p-1022;
+        final double v110 = v101 + v109;
+        final double v111 = Math.abs(v28);
+        final double v112 = v111 + 0x1.0p-1022;
+        final double v113 = Math.abs(v29);
+        final double v114 = v113 + 0x1.0p-1022;
+        final double v115 = v112 + v114;
+        final double v116 = Math.abs(v32);
+        final double v117 = v115 * v116;
+        final double v118 = v117 + 0x1.0p-1022;
+        final double v119 = v110 + v118;
+        final double v120 = Math.abs(v37);
+        final double v121 = v120 + 0x1.0p-1022;
+        final double v122 = Math.abs(v40);
+        final double v123 = v122 + 0x1.0p-1022;
+        final double v124 = v121 + v123;
+        final double v125 = Math.abs(v44);
+        final double v126 = v125 + 0x1.0p-1022;
+        final double v127 = v124 + v126;
+        final double v128 = v119 * v127;
+        final double v129 = v128 + 0x1.0p-1022;
+        final double v130 = Math.abs(v43);
+        final double v131 = v98 * v130;
+        final double v132 = v131 + 0x1.0p-1022;
+        final double v133 = Math.abs(v48);
+        final double v134 = v133 + 0x1.0p-1022;
+        final double v135 = Math.abs(v49);
+        final double v136 = v135 + 0x1.0p-1022;
+        final double v137 = v134 + v136;
+        final double v138 = v137 * v107;
+        final double v139 = v138 + 0x1.0p-1022;
+        final double v140 = v132 + v139;
+        final double v141 = Math.abs(v53);
+        final double v142 = v141 + 0x1.0p-1022;
+        final double v143 = Math.abs(v54);
+        final double v144 = v143 + 0x1.0p-1022;
+        final double v145 = v142 + v144;
+        final double v146 = v145 * v116;
+        final double v147 = v146 + 0x1.0p-1022;
+        final double v148 = v140 + v147;
+        final double v149 = Math.abs(v58);
+        final double v150 = v149 + 0x1.0p-1022;
+        final double v151 = Math.abs(v59);
+        final double v152 = v151 + 0x1.0p-1022;
+        final double v153 = v150 + v152;
+        final double v154 = Math.abs(v61);
+        final double v155 = v154 + 0x1.0p-1022;
+        final double v156 = v153 + v155;
+        final double v157 = v148 * v156;
+        final double v158 = v157 + 0x1.0p-1022;
+        final double v159 = v129 + v158;
+        final double v160 = v106 * v130;
+        final double v161 = v160 + 0x1.0p-1022;
+        final double v162 = v137 * v99;
+        final double v163 = v162 + 0x1.0p-1022;
+        final double v164 = v161 + v163;
+        final double v165 = Math.abs(v68);
+        final double v166 = v165 + 0x1.0p-1022;
+        final double v167 = Math.abs(v69);
+        final double v168 = v167 + 0x1.0p-1022;
+        final double v169 = v166 + v168;
+        final double v170 = v169 * v116;
+        final double v171 = v170 + 0x1.0p-1022;
+        final double v172 = v164 + v171;
+        final double v173 = Math.abs(v73);
+        final double v174 = v173 + 0x1.0p-1022;
+        final double v175 = Math.abs(v74);
+        final double v176 = v175 + 0x1.0p-1022;
+        final double v177 = v174 + v176;
+        final double v178 = Math.abs(v76);
+        final double v179 = v178 + 0x1.0p-1022;
+        final double v180 = v177 + v179;
+        final double v181 = v172 * v180;
+        final double v182 = v181 + 0x1.0p-1022;
+        final double v183 = v159 + v182;
+        final double v184 = v115 * v130;
+        final double v185 = v184 + 0x1.0p-1022;
+        final double v186 = v145 * v99;
+        final double v187 = v186 + 0x1.0p-1022;
+        final double v188 = v185 + v187;
+        final double v189 = v169 * v107;
+        final double v190 = v189 + 0x1.0p-1022;
+        final double v191 = v188 + v190;
+        final double v192 = Math.abs(v85);
+        final double v193 = v192 + 0x1.0p-1022;
+        final double v194 = Math.abs(v86);
+        final double v195 = v194 + 0x1.0p-1022;
+        final double v196 = v193 + v195;
+        final double v197 = Math.abs(v88);
+        final double v198 = v197 + 0x1.0p-1022;
+        final double v199 = v196 + v198;
+        final double v200 = v191 * v199;
+        final double v201 = v200 + 0x1.0p-1022;
+        final double v202 = v183 + v201;
+        final double v203 = 0x1.fffffff4afb1ap-50 * v202;
+        final double v205 = v203 + 0x0.0000000000001p-1022;
+        if (v91 > v205) {
             return 1;
         }
-        if (v91 < -v180) {
+        if (v91 < -v205) {
             return -1;
-        }
-        if (v180 == 0.0 && v91 == 0.0) {
-            return 0;
         }
         return SIGN_UNCERTAIN;
     }

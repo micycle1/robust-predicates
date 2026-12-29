@@ -28,10 +28,8 @@ import java.util.Map;
  * </ol>
  *
  * <p>With underflow protection enabled (the default), rules whose absolute
- * error can underflow append
- * an underflow-guard constant ({@code count * Double.MIN_NORMAL}) to their
- * magnitude; guards of sibling magnitudes are merged into a single guard when
- * magnitudes are summed.
+ * error can underflow keep their own Double.MIN_NORMAL guard. The root
+ * comparison includes a separate Double.MIN_VALUE guard (Theorem 1.2).
  */
 public final class ErrorBoundDeriver {
 
@@ -101,7 +99,7 @@ public final class ErrorBoundDeriver {
             ErrorTerm reb = derive(e.right());
             EpsCoefficients a = EpsCoefficients.max(leb.a(), reb.a())
                     .multBy1PlusEps().incFirst();
-            return new ErrorTerm(collapseUnderflowGuards(leb.magnitude(), reb.magnitude()), a);
+            return new ErrorTerm(Expression.sum(leb.magnitude(), reb.magnitude()), a);
         }
         if (e.op() == Op.PRODUCT) {
             // Rule: ozaki_simple_fp_lemma_31 for (a±b)*(c±d) with leaf operands
@@ -156,42 +154,13 @@ public final class ErrorBoundDeriver {
         return Expression.sum(magnitude, Expression.underflowGuard(count));
     }
 
-    private static int countUnderflowGuards(Expression magnitude) {
-        if (magnitude.op() == Op.SUM && magnitude.right().isUnderflowGuard()) {
-            return magnitude.right().guardCount();
-        }
-        return 0;
-    }
-
-    private static Expression stripUnderflowGuards(Expression magnitude) {
-        if (magnitude.op() == Op.SUM && magnitude.right().isUnderflowGuard()) {
-            return magnitude.left();
-        }
-        return magnitude;
-    }
-
-    /**
-     * Sum of two magnitudes with their underflow guards merged into a single
-     * trailing guard.
-     */
-    private static Expression collapseUnderflowGuards(Expression lMag, Expression rMag) {
-        int guards = countUnderflowGuards(lMag) + countUnderflowGuards(rMag);
-        if (guards == 0) {
-            return Expression.sum(lMag, rMag);
-        }
-        return Expression.sum(
-                Expression.sum(stripUnderflowGuards(lMag), stripUnderflowGuards(rMag)),
-                Expression.underflowGuard(guards));
-    }
-
     // ------------------------------------------------------------------
     // Root finalization
     // ------------------------------------------------------------------
 
     /**
-     * Concrete stage-A condition for a sum/difference root: a single double
-     * constant and a magnitude expression such that the true error is bounded
-     * by {@code constant * magnitude(inputs)}.
+     * Root multiplier and magnitude. Use deriveErrorExpression for the
+     * complete bound, including the final underflow guard.
      */
     public record Condition(double constant, Expression magnitude) {
     }
@@ -209,13 +178,13 @@ public final class ErrorBoundDeriver {
         long epsSquareCoeff = c == 0 ? 0
                 : (a.a2() > 0 ? c * ((a.a1() + 1) / c + 1) : c * (a.a1() / c + 1));
         double constant = a.a0() * U + epsSquareCoeff * U * U;
-        return new Condition(constant, collapseUnderflowGuards(leb.magnitude(), reb.magnitude()));
+        return new Condition(constant, Expression.sum(leb.magnitude(), reb.magnitude()));
     }
 
-    /** Full error-bound expression {@code constant * magnitude} for the root. */
     public Expression deriveErrorExpression(Expression root) {
         Condition condition = deriveCondition(root);
-        return Expression.product(Expression.constant(condition.constant()),
+        Expression bound = Expression.product(Expression.constant(condition.constant()),
                 condition.magnitude());
+        return underflowProtection ? Expression.sum(bound, Expression.constant(Double.MIN_VALUE)) : bound;
     }
 }

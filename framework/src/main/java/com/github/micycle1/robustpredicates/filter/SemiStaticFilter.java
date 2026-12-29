@@ -19,13 +19,20 @@ public final class SemiStaticFilter implements Stage {
     private final EvaluationPlan plan;
     private final int detSlot;
     private final int errSlot;
+    private final boolean allowZeroBound;
 
     public SemiStaticFilter(Expression expression) {
-        this(expression, new ErrorBoundDeriver().deriveErrorExpression(expression));
+        this(expression, new ErrorBoundDeriver().deriveErrorExpression(expression), false);
     }
 
     /** Filter with an explicitly supplied error-bound expression. */
     public SemiStaticFilter(Expression expression, Expression errorExpression) {
+        // Preserve the zero-bound rule for explicitly supplied unprotected bounds.
+        this(expression, errorExpression, true);
+    }
+
+    private SemiStaticFilter(Expression expression, Expression errorExpression, boolean allowZeroBound) {
+        this.allowZeroBound = allowZeroBound;
         this.plan = EvaluationPlan.of(expression, errorExpression);
         this.detSlot = plan.rootSlot(0);
         this.errSlot = plan.rootSlot(1);
@@ -43,7 +50,7 @@ public final class SemiStaticFilter implements Stage {
         if (det < -errorBound) {
             return -1;
         }
-        if (errorBound == 0 && det == 0) {
+        if (allowZeroBound && errorBound == 0 && det == 0) {
             return 0;
         }
         return Sign.UNCERTAIN;

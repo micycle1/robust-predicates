@@ -1,6 +1,9 @@
 package com.github.micycle1.robustpredicates.errorbound;
 
+import com.github.micycle1.robustpredicates.eval.ApproximateEvaluator;
+import com.github.micycle1.robustpredicates.expr.EvaluationPlan;
 import com.github.micycle1.robustpredicates.expr.Expression;
+import com.github.micycle1.robustpredicates.filter.StaticFilter;
 import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.filter.SemiStaticFilter;
 import com.github.micycle1.robustpredicates.filter.Sign;
@@ -51,6 +54,37 @@ class ErrorBoundTest {
         double u = ErrorBoundDeriver.U;
         assertEquals(3 * u - 94906236.0 * u * u, condition.constant());
         assertTrue(condition.constant() < 3 * u, "Ozaki rule tightens below 3u");
+    }
+
+    @Test
+    void protectedRootRequiresStrictSeparation() {
+        Expression diff = Expression.diff(Expression.arg(1), Expression.arg(2));
+        double[] zeros = {0, -0.0};
+        var filter = new SemiStaticFilter(diff);
+        assertEquals(Double.MIN_VALUE, filter.errorBound(zeros));
+        assertEquals(Sign.UNCERTAIN, filter.apply(zeros));
+        assertEquals(Sign.UNCERTAIN, filter.apply(new double[]{Double.MIN_VALUE, 0}));
+        var fixed = new StaticFilter(diff, zeros, zeros);
+        assertEquals(Double.MIN_VALUE, fixed.bound());
+        assertEquals(Sign.UNCERTAIN, fixed.apply(zeros));
+        var plain = new SemiStaticFilter(diff, new ErrorBoundDeriver(false).deriveErrorExpression(diff));
+        assertEquals(0, plain.errorBound(zeros));
+        assertEquals(0, plain.apply(zeros));
+    }
+
+    @Test
+    void siblingGuardsStayAttachedToEachProduct() {
+        Expression x = Expression.arg(1), y = Expression.arg(2), z = Expression.arg(3);
+        Expression root = Expression.sum(Expression.product(x, z), Expression.product(y, z));
+        var deriver = new ErrorBoundDeriver();
+        double a = 0x1p-968, b = 2 * Double.MIN_NORMAL;
+        for (Expression magnitude : List.of(deriver.deriveCondition(root).magnitude(),
+                deriver.derive(root).magnitude())) {
+            double actual = ApproximateEvaluator.evaluateRoot(EvaluationPlan.of(magnitude),
+                    0, new double[]{a, b, 1});
+            assertEquals(Math.nextUp(a), actual);
+            assertEquals(a, (a + b) + 2 * Double.MIN_NORMAL);
+        }
     }
 
     private void checkSoundness(Expression expr, List<double[]> inputs,

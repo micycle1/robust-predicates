@@ -131,8 +131,6 @@ public final class CodeGenerator {
                 .append(") {\n            return 1;\n        }\n");
         sb.append("        if (").append(detRef).append(" < -").append(errRef)
                 .append(") {\n            return -1;\n        }\n");
-        sb.append("        if (").append(errRef).append(" == 0.0 && ").append(detRef)
-                .append(" == 0.0) {\n            return 0;\n        }\n");
         sb.append("        return SIGN_UNCERTAIN;\n");
         sb.append("    }\n");
     }

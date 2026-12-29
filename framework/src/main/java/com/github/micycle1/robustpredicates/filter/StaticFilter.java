@@ -87,9 +87,6 @@ public final class StaticFilter implements Stage {
         if (det < -errorBound) {
             return -1;
         }
-        if (errorBound == 0 && det == 0) {
-            return 0;
-        }
         return Sign.UNCERTAIN;
     }
 }
