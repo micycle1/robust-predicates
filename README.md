@@ -27,7 +27,7 @@ The repository has two Maven modules.
 
 ## Included predicates
 
-The generated `RobustPredicates` class currently provides:
+The generated `RobustPredicates` class provides the following core predicates and [Voronoi predicates](#voronoi-predicates).
 
 - `orient2d`
 - `orient3d`
@@ -59,9 +59,34 @@ Sign conventions follow Shewchuk's `predicates.c` conventions:
 
 The 2D descriptions assume a conventional coordinate system with the y-axis pointing upward. For screen coordinates, where y increases downward, the geometric interpretation of positive and negative orientation is reversed.
 
+### Voronoi predicates
+
+Pass each point as two `double` coordinates in x, y order. For distance
+comparisons, `-1` means the first site is closer to P, `0` means a tie,
+and `1` means the second site is closer. A line site extends infinitely
+through two distinct points.
+
+| Method | Meaning |
+| --- | --- |
+| `parallel2d(A, B, C, D)` | Sign of AB × CD. Zero for parallel line sites. |
+| `projection2d(A, B, P)` | Sign of AP · AB. Negative if P projects behind A, zero if it projects onto A. |
+| `comparePointPoint(P, A, B)` | Compare distances to point sites A and B. |
+| `comparePointLine(P, A, B, C)` | Compare distances to point A and line BC. |
+| `compareLineLine(P, A, B, C, D)` | Compare distances to lines AB and CD. |
+| `compareCurvature(ka, na, kb, nb)` | Compare signed edge curvatures. Negative if A has smaller signed curvature. |
+
+For curvature, `k` is the signed cross product of the first and second
+derivatives and `n` is the positive squared speed. The predicate compares
+values of `k / n^(3/2)` without computing a square root.
+
+```java
+// Zero places P on the bisector of point A and the supporting line of BC.
+int side = RobustPredicates.comparePointLine(px, py, ax, ay, bx, by, cx, cy);
+```
+
 ## How it works
 
-Each predicate is defined as an expression tree. From that expression, the framework derives a staged evaluator:
+The framework derives a staged evaluator from each polynomial expression tree.
 
 1. **Floating-point filter**  
    Evaluates the expression in `double` arithmetic and compares the result with an automatically derived forward error bound. Most inputs are resolved here.
@@ -71,12 +96,16 @@ Each predicate is defined as an expression tree. From that expression, the frame
 
 3. **Exact-difference expansion stage**
    Checks coordinate differences for rounding. With exact differences,
-   `orient2d` and `diametralCircle2d` compare the two products directly,
+   `orient2d`, `diametralCircle2d`, `parallel2d` and `projection2d` compare the two products directly,
    using fused multiply-add residuals for ties when their range permits.
    Other predicates can use shorter expansions.
 
 4. **Full expansion-arithmetic stage**
    Uses Shewchuk-style floating-point expansions to determine the exact sign.
+
+Signed curvature first compares the signs of the two cross products.
+For equal nonzero signs it compares squared magnitudes, reversing the order
+for negative curvatures. This polynomial needs only stages A and D.
 
 Only uncertain inputs proceed to the next stage. Within the supported range, the final stage is exact and returns `-1`, `0`, or `1`.
 

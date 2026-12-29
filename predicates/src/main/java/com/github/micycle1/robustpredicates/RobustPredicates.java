@@ -5,10 +5,9 @@
 package com.github.micycle1.robustpredicates;
 
 /**
- * Adaptive exact geometric predicates: each public method runs a fast
- * floating-point filter with a derived error bound (stage A), a zero-filter, an
- * exact-difference expansion stage (stage B) and an exact
- * expansion-arithmetic fallback (stage D). Inputs must be finite.
+ * Adaptive geometric predicates use a floating-point filter (stage A)
+ * and an exact expansion fallback (stage D). Where applicable, a zero-filter
+ * and an exact-difference stage (B) run in between. Inputs must be finite.
  * The sign is exact provided expansion intermediates stay finite and
  * products and their residuals do not lose information to underflow.
  * Stage A underflow protection does not extend the range of stages B and D.
@@ -1045,5 +1044,647 @@ public final class RobustPredicates {
         final int e74 = ExpansionArithmetic.fastExpansionSum(buf, 18, e72, buf, 0, e73, buf, 30, false, false, true);
         final int e75 = ExpansionArithmetic.expansionTimes(buf, 312, e69, buf, 30, e74, buf, 504, true);
         return ExpansionArithmetic.expansionSumSign(buf, 28352, e64, buf, 504, e75, true);
+    }
+
+    /** Sign of AB cross CD. Zero for parallel line sites. */
+    public static int parallel2d(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        int s = parallel2dStageA(ax, ay, bx, by, cx, cy, dx, dy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (parallel2dZero(ax, ay, bx, by, cx, cy, dx, dy)) {
+            return 0;
+        }
+        s = parallel2dStageB(ax, ay, bx, by, cx, cy, dx, dy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return parallel2dStageD(ax, ay, bx, by, cx, cy, dx, dy);
+    }
+
+    static int parallel2dStageA(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double v2 = bx - ax;
+        final double v5 = dy - cy;
+        final double v6 = v2 * v5;
+        final double v9 = by - ay;
+        final double v12 = dx - cx;
+        final double v13 = v9 * v12;
+        final double v14 = v6 - v13;
+        final double v16 = Math.abs(v6);
+        final double v18 = v16 + 0x1.0p-1022;
+        final double v19 = Math.abs(v13);
+        final double v20 = v19 + 0x1.0p-1022;
+        final double v21 = v18 + v20;
+        final double v22 = 0x1.7fffffe95f621p-52 * v21;
+        final double v24 = v22 + 0x0.0000000000001p-1022;
+        if (Math.abs(v14) > v24) {
+            return (int) Math.copySign(1.0, v14);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean parallel2dZero(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final boolean z0 = bx == ax;
+        final boolean z1 = dy == cy;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = by == ay;
+        final boolean z4 = dx == cx;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        return z6;
+    }
+
+    static int parallel2dStageB(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double d0 = bx - ax;
+        if (ExpansionArithmetic.twoDiffTail(bx, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d1 = dy - cy;
+        if (ExpansionArithmetic.twoDiffTail(dy, cy, d1) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d3 = by - ay;
+        if (ExpansionArithmetic.twoDiffTail(by, ay, d3) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d4 = dx - cx;
+        if (ExpansionArithmetic.twoDiffTail(dx, cx, d4) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        return ExpansionArithmetic.productPairSign(d0, d1, d3, d4, true);
+    }
+
+    static int parallel2dStageD(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double[] buf = new double[20];
+        final int e0 = ExpansionArithmetic.twoDiff(bx, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.twoDiff(dy, cy, buf, 2, false);
+        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
+        final int e3 = ExpansionArithmetic.twoDiff(by, ay, buf, 0, false);
+        final int e4 = ExpansionArithmetic.twoDiff(dx, cx, buf, 2, false);
+        final int e5 = ExpansionArithmetic.expansionTimes(buf, 0, e3, buf, 2, e4, buf, 12, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e2, buf, 12, e5, true);
+    }
+
+    /** Sign of AP dot AB. Negative if P projects behind A, zero if it projects onto A. */
+    public static int projection2d(double ax, double ay, double bx, double by, double px, double py) {
+        int s = projection2dStageA(ax, ay, bx, by, px, py);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (projection2dZero(ax, ay, bx, by, px, py)) {
+            return 0;
+        }
+        s = projection2dStageB(ax, ay, bx, by, px, py);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return projection2dStageD(ax, ay, bx, by, px, py);
+    }
+
+    static int projection2dStageA(double ax, double ay, double bx, double by, double px, double py) {
+        final double v2 = px - ax;
+        final double v4 = bx - ax;
+        final double v5 = v2 * v4;
+        final double v8 = py - ay;
+        final double v10 = by - ay;
+        final double v11 = v8 * v10;
+        final double v12 = v5 + v11;
+        final double v14 = Math.abs(v5);
+        final double v16 = v14 + 0x1.0p-1022;
+        final double v17 = Math.abs(v11);
+        final double v18 = v17 + 0x1.0p-1022;
+        final double v19 = v16 + v18;
+        final double v20 = 0x1.7fffffe95f621p-52 * v19;
+        final double v22 = v20 + 0x0.0000000000001p-1022;
+        if (Math.abs(v12) > v22) {
+            return (int) Math.copySign(1.0, v12);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean projection2dZero(double ax, double ay, double bx, double by, double px, double py) {
+        final boolean z0 = px == ax;
+        final boolean z1 = bx == ax;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = py == ay;
+        final boolean z4 = by == ay;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        return z6;
+    }
+
+    static int projection2dStageB(double ax, double ay, double bx, double by, double px, double py) {
+        final double d0 = px - ax;
+        if (ExpansionArithmetic.twoDiffTail(px, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d1 = bx - ax;
+        if (ExpansionArithmetic.twoDiffTail(bx, ax, d1) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d3 = py - ay;
+        if (ExpansionArithmetic.twoDiffTail(py, ay, d3) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d4 = by - ay;
+        if (ExpansionArithmetic.twoDiffTail(by, ay, d4) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        return ExpansionArithmetic.productPairSign(d0, d1, d3, d4, false);
+    }
+
+    static int projection2dStageD(double ax, double ay, double bx, double by, double px, double py) {
+        final double[] buf = new double[20];
+        final int e0 = ExpansionArithmetic.twoDiff(px, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.twoDiff(bx, ax, buf, 2, false);
+        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
+        final int e3 = ExpansionArithmetic.twoDiff(py, ay, buf, 0, false);
+        final int e4 = ExpansionArithmetic.twoDiff(by, ay, buf, 2, false);
+        final int e5 = ExpansionArithmetic.expansionTimes(buf, 0, e3, buf, 2, e4, buf, 12, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e2, buf, 12, e5, false);
+    }
+
+    /** Negative if P is closer to point site A than B, zero on their bisector. */
+    public static int comparePointPoint(double px, double py, double ax, double ay, double bx, double by) {
+        int s = comparePointPointStageA(px, py, ax, ay, bx, by);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (comparePointPointZero(px, py, ax, ay, bx, by)) {
+            return 0;
+        }
+        s = comparePointPointStageB(px, py, ax, ay, bx, by);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return comparePointPointStageD(px, py, ax, ay, bx, by);
+    }
+
+    static int comparePointPointStageA(double px, double py, double ax, double ay, double bx, double by) {
+        final double v2 = px - ax;
+        final double v3 = v2 * v2;
+        final double v6 = py - ay;
+        final double v7 = v6 * v6;
+        final double v8 = v3 + v7;
+        final double v10 = px - bx;
+        final double v11 = v10 * v10;
+        final double v13 = py - by;
+        final double v14 = v13 * v13;
+        final double v15 = v11 + v14;
+        final double v16 = v8 - v15;
+        final double v18 = Math.abs(v3);
+        final double v20 = v18 + 0x1.0p-1022;
+        final double v21 = Math.abs(v7);
+        final double v22 = v21 + 0x1.0p-1022;
+        final double v23 = v20 + v22;
+        final double v24 = Math.abs(v11);
+        final double v25 = v24 + 0x1.0p-1022;
+        final double v26 = Math.abs(v14);
+        final double v27 = v26 + 0x1.0p-1022;
+        final double v28 = v25 + v27;
+        final double v29 = v23 + v28;
+        final double v30 = 0x1.ffffffe95f622p-52 * v29;
+        final double v32 = v30 + 0x0.0000000000001p-1022;
+        if (Math.abs(v16) > v32) {
+            return (int) Math.copySign(1.0, v16);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean comparePointPointZero(double px, double py, double ax, double ay, double bx, double by) {
+        final boolean z0 = px == ax;
+        final boolean z1 = py == ay;
+        final boolean z2 = z0 && z1;
+        final boolean z3 = px == bx;
+        final boolean z4 = py == by;
+        final boolean z5 = z3 && z4;
+        final boolean z6 = z2 && z5;
+        return z6;
+    }
+
+    static int comparePointPointStageB(double px, double py, double ax, double ay, double bx, double by) {
+        final double d0 = px - ax;
+        if (ExpansionArithmetic.twoDiffTail(px, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d2 = py - ay;
+        if (ExpansionArithmetic.twoDiffTail(py, ay, d2) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d5 = px - bx;
+        if (ExpansionArithmetic.twoDiffTail(px, bx, d5) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d7 = py - by;
+        if (ExpansionArithmetic.twoDiffTail(py, by, d7) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double[] buf = new double[12];
+        final int e1 = ExpansionArithmetic.twoProduct(d0, d0, buf, 0, false);
+        final int e3 = ExpansionArithmetic.twoProduct(d2, d2, buf, 2, false);
+        final int e4 = ExpansionArithmetic.expansionSum(buf, 0, e1, buf, 2, e3, buf, 4, false, false, false);
+        final int e6 = ExpansionArithmetic.twoProduct(d5, d5, buf, 0, false);
+        final int e8 = ExpansionArithmetic.twoProduct(d7, d7, buf, 2, false);
+        final int e9 = ExpansionArithmetic.expansionSum(buf, 0, e6, buf, 2, e8, buf, 8, false, false, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e4, buf, 8, e9, true);
+    }
+
+    static int comparePointPointStageD(double px, double py, double ax, double ay, double bx, double by) {
+        final double[] buf = new double[38];
+        final int e0 = ExpansionArithmetic.twoDiff(px, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 2, false);
+        final int e2 = ExpansionArithmetic.twoDiff(py, ay, buf, 0, false);
+        final int e3 = ExpansionArithmetic.expansionSquare(buf, 0, e2, buf, 8, false);
+        final int e4 = ExpansionArithmetic.fastExpansionSum(buf, 2, e1, buf, 8, e3, buf, 14, false, false, false);
+        final int e5 = ExpansionArithmetic.twoDiff(px, bx, buf, 0, false);
+        final int e6 = ExpansionArithmetic.expansionSquare(buf, 0, e5, buf, 2, false);
+        final int e7 = ExpansionArithmetic.twoDiff(py, by, buf, 0, false);
+        final int e8 = ExpansionArithmetic.expansionSquare(buf, 0, e7, buf, 8, false);
+        final int e9 = ExpansionArithmetic.fastExpansionSum(buf, 2, e6, buf, 8, e8, buf, 26, false, false, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 14, e4, buf, 26, e9, true);
+    }
+
+    /** Negative if P is closer to point A than line BC, zero on their bisector. Requires B and C distinct. */
+    public static int comparePointLine(double px, double py, double ax, double ay, double bx, double by, double cx, double cy) {
+        int s = comparePointLineStageA(px, py, ax, ay, bx, by, cx, cy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (comparePointLineZero(px, py, ax, ay, bx, by, cx, cy)) {
+            return 0;
+        }
+        s = comparePointLineStageB(px, py, ax, ay, bx, by, cx, cy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return comparePointLineStageD(px, py, ax, ay, bx, by, cx, cy);
+    }
+
+    static int comparePointLineStageA(double px, double py, double ax, double ay, double bx, double by, double cx, double cy) {
+        final double v2 = px - ax;
+        final double v3 = v2 * v2;
+        final double v6 = py - ay;
+        final double v7 = v6 * v6;
+        final double v8 = v3 + v7;
+        final double v11 = cx - bx;
+        final double v12 = v11 * v11;
+        final double v15 = cy - by;
+        final double v16 = v15 * v15;
+        final double v17 = v12 + v16;
+        final double v18 = v8 * v17;
+        final double v19 = py - by;
+        final double v20 = v11 * v19;
+        final double v21 = px - bx;
+        final double v22 = v15 * v21;
+        final double v23 = v20 - v22;
+        final double v24 = v23 * v23;
+        final double v25 = v18 - v24;
+        final double v27 = Math.abs(v3);
+        final double v29 = v27 + 0x1.0p-1022;
+        final double v30 = Math.abs(v7);
+        final double v31 = v30 + 0x1.0p-1022;
+        final double v32 = v29 + v31;
+        final double v33 = Math.abs(v12);
+        final double v34 = v33 + 0x1.0p-1022;
+        final double v35 = Math.abs(v16);
+        final double v36 = v35 + 0x1.0p-1022;
+        final double v37 = v34 + v36;
+        final double v38 = v32 * v37;
+        final double v39 = v38 + 0x1.0p-1022;
+        final double v40 = Math.abs(v20);
+        final double v41 = v40 + 0x1.0p-1022;
+        final double v42 = Math.abs(v22);
+        final double v43 = v42 + 0x1.0p-1022;
+        final double v44 = v41 + v43;
+        final double v45 = v44 * v44;
+        final double v46 = v45 + 0x1.0p-1022;
+        final double v47 = v39 + v46;
+        final double v48 = 0x1.1ffffff4afb14p-50 * v47;
+        final double v50 = v48 + 0x0.0000000000001p-1022;
+        if (Math.abs(v25) > v50) {
+            return (int) Math.copySign(1.0, v25);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean comparePointLineZero(double px, double py, double ax, double ay, double bx, double by, double cx, double cy) {
+        final boolean z0 = px == ax;
+        final boolean z1 = py == ay;
+        final boolean z2 = z0 && z1;
+        final boolean z3 = cx == bx;
+        final boolean z4 = cy == by;
+        final boolean z5 = z3 && z4;
+        final boolean z6 = z2 || z5;
+        final boolean z7 = py == by;
+        final boolean z8 = z3 || z7;
+        final boolean z9 = px == bx;
+        final boolean z10 = z4 || z9;
+        final boolean z11 = z8 && z10;
+        final boolean z12 = z6 && z11;
+        return z12;
+    }
+
+    static int comparePointLineStageB(double px, double py, double ax, double ay, double bx, double by, double cx, double cy) {
+        final double d0 = px - ax;
+        if (ExpansionArithmetic.twoDiffTail(px, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d2 = py - ay;
+        if (ExpansionArithmetic.twoDiffTail(py, ay, d2) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d5 = cx - bx;
+        if (ExpansionArithmetic.twoDiffTail(cx, bx, d5) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d7 = cy - by;
+        if (ExpansionArithmetic.twoDiffTail(cy, by, d7) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d11 = py - by;
+        if (ExpansionArithmetic.twoDiffTail(py, by, d11) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d13 = px - bx;
+        if (ExpansionArithmetic.twoDiffTail(px, bx, d13) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double[] buf = new double[64];
+        final int e1 = ExpansionArithmetic.twoProduct(d0, d0, buf, 0, false);
+        final int e3 = ExpansionArithmetic.twoProduct(d2, d2, buf, 2, false);
+        final int e4 = ExpansionArithmetic.expansionSum(buf, 0, e1, buf, 2, e3, buf, 4, false, false, false);
+        final int e6 = ExpansionArithmetic.twoProduct(d5, d5, buf, 0, false);
+        final int e8 = ExpansionArithmetic.twoProduct(d7, d7, buf, 2, false);
+        final int e9 = ExpansionArithmetic.expansionSum(buf, 0, e6, buf, 2, e8, buf, 8, false, false, false);
+        final int e10 = ExpansionArithmetic.expansionTimes(buf, 4, e4, buf, 8, e9, buf, 12, true);
+        final int e12 = ExpansionArithmetic.twoProduct(d5, d11, buf, 0, false);
+        final int e14 = ExpansionArithmetic.twoProduct(d7, d13, buf, 2, false);
+        final int e15 = ExpansionArithmetic.expansionSum(buf, 0, e12, buf, 2, e14, buf, 4, false, true, false);
+        final int e16 = ExpansionArithmetic.expansionSquare(buf, 4, e15, buf, 44, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 12, e10, buf, 44, e16, true);
+    }
+
+    static int comparePointLineStageD(double px, double py, double ax, double ay, double bx, double by, double cx, double cy) {
+        final double[] buf = new double[604];
+        final int e0 = ExpansionArithmetic.twoDiff(px, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 2, false);
+        final int e2 = ExpansionArithmetic.twoDiff(py, ay, buf, 0, false);
+        final int e3 = ExpansionArithmetic.expansionSquare(buf, 0, e2, buf, 8, false);
+        final int e4 = ExpansionArithmetic.fastExpansionSum(buf, 2, e1, buf, 8, e3, buf, 14, false, false, false);
+        final int e5 = ExpansionArithmetic.twoDiff(cx, bx, buf, 0, false);
+        final int e6 = ExpansionArithmetic.expansionSquare(buf, 0, e5, buf, 2, false);
+        final int e7 = ExpansionArithmetic.twoDiff(cy, by, buf, 8, false);
+        final int e8 = ExpansionArithmetic.expansionSquare(buf, 8, e7, buf, 26, false);
+        final int e9 = ExpansionArithmetic.fastExpansionSum(buf, 2, e6, buf, 26, e8, buf, 32, false, false, false);
+        final int e10 = ExpansionArithmetic.expansionTimes(buf, 14, e4, buf, 32, e9, buf, 44, true);
+        final int e11 = ExpansionArithmetic.twoDiff(py, by, buf, 2, false);
+        final int e12 = ExpansionArithmetic.expansionTimes(buf, 0, e5, buf, 2, e11, buf, 10, false);
+        final int e13 = ExpansionArithmetic.twoDiff(px, bx, buf, 0, false);
+        final int e14 = ExpansionArithmetic.expansionTimes(buf, 8, e7, buf, 0, e13, buf, 18, false);
+        final int e15 = ExpansionArithmetic.fastExpansionSum(buf, 10, e12, buf, 18, e14, buf, 26, false, true, false);
+        final int e16 = ExpansionArithmetic.expansionSquare(buf, 26, e15, buf, 332, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 44, e10, buf, 332, e16, true);
+    }
+
+    /** Negative if P is closer to line AB than CD, zero for equal distances. Each line needs two distinct points. */
+    public static int compareLineLine(double px, double py, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        int s = compareLineLineStageA(px, py, ax, ay, bx, by, cx, cy, dx, dy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (compareLineLineZero(px, py, ax, ay, bx, by, cx, cy, dx, dy)) {
+            return 0;
+        }
+        s = compareLineLineStageB(px, py, ax, ay, bx, by, cx, cy, dx, dy);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return compareLineLineStageD(px, py, ax, ay, bx, by, cx, cy, dx, dy);
+    }
+
+    static int compareLineLineStageA(double px, double py, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double v2 = bx - ax;
+        final double v5 = py - ay;
+        final double v6 = v2 * v5;
+        final double v8 = by - ay;
+        final double v10 = px - ax;
+        final double v11 = v8 * v10;
+        final double v12 = v6 - v11;
+        final double v13 = v12 * v12;
+        final double v16 = dx - cx;
+        final double v17 = v16 * v16;
+        final double v20 = dy - cy;
+        final double v21 = v20 * v20;
+        final double v22 = v17 + v21;
+        final double v23 = v13 * v22;
+        final double v24 = py - cy;
+        final double v25 = v16 * v24;
+        final double v26 = px - cx;
+        final double v27 = v20 * v26;
+        final double v28 = v25 - v27;
+        final double v29 = v28 * v28;
+        final double v30 = v2 * v2;
+        final double v31 = v8 * v8;
+        final double v32 = v30 + v31;
+        final double v33 = v29 * v32;
+        final double v34 = v23 - v33;
+        final double v36 = Math.abs(v6);
+        final double v38 = v36 + 0x1.0p-1022;
+        final double v39 = Math.abs(v11);
+        final double v40 = v39 + 0x1.0p-1022;
+        final double v41 = v38 + v40;
+        final double v42 = v41 * v41;
+        final double v43 = v42 + 0x1.0p-1022;
+        final double v44 = Math.abs(v17);
+        final double v45 = v44 + 0x1.0p-1022;
+        final double v46 = Math.abs(v21);
+        final double v47 = v46 + 0x1.0p-1022;
+        final double v48 = v45 + v47;
+        final double v49 = v43 * v48;
+        final double v50 = v49 + 0x1.0p-1022;
+        final double v51 = Math.abs(v25);
+        final double v52 = v51 + 0x1.0p-1022;
+        final double v53 = Math.abs(v27);
+        final double v54 = v53 + 0x1.0p-1022;
+        final double v55 = v52 + v54;
+        final double v56 = v55 * v55;
+        final double v57 = v56 + 0x1.0p-1022;
+        final double v58 = Math.abs(v30);
+        final double v59 = v58 + 0x1.0p-1022;
+        final double v60 = Math.abs(v31);
+        final double v61 = v60 + 0x1.0p-1022;
+        final double v62 = v59 + v61;
+        final double v63 = v57 * v62;
+        final double v64 = v63 + 0x1.0p-1022;
+        final double v65 = v50 + v64;
+        final double v66 = 0x1.bfffffef0789fp-50 * v65;
+        final double v68 = v66 + 0x0.0000000000001p-1022;
+        if (Math.abs(v34) > v68) {
+            return (int) Math.copySign(1.0, v34);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean compareLineLineZero(double px, double py, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final boolean z0 = bx == ax;
+        final boolean z1 = py == ay;
+        final boolean z2 = z0 || z1;
+        final boolean z3 = by == ay;
+        final boolean z4 = px == ax;
+        final boolean z5 = z3 || z4;
+        final boolean z6 = z2 && z5;
+        final boolean z7 = dx == cx;
+        final boolean z8 = dy == cy;
+        final boolean z9 = z7 && z8;
+        final boolean z10 = z6 || z9;
+        final boolean z11 = py == cy;
+        final boolean z12 = z7 || z11;
+        final boolean z13 = px == cx;
+        final boolean z14 = z8 || z13;
+        final boolean z15 = z12 && z14;
+        final boolean z16 = z0 && z3;
+        final boolean z17 = z15 || z16;
+        final boolean z18 = z10 && z17;
+        return z18;
+    }
+
+    static int compareLineLineStageB(double px, double py, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double d0 = bx - ax;
+        if (ExpansionArithmetic.twoDiffTail(bx, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d1 = py - ay;
+        if (ExpansionArithmetic.twoDiffTail(py, ay, d1) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d3 = by - ay;
+        if (ExpansionArithmetic.twoDiffTail(by, ay, d3) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d4 = px - ax;
+        if (ExpansionArithmetic.twoDiffTail(px, ax, d4) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d8 = dx - cx;
+        if (ExpansionArithmetic.twoDiffTail(dx, cx, d8) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d10 = dy - cy;
+        if (ExpansionArithmetic.twoDiffTail(dy, cy, d10) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d14 = py - cy;
+        if (ExpansionArithmetic.twoDiffTail(py, cy, d14) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d16 = px - cx;
+        if (ExpansionArithmetic.twoDiffTail(px, cx, d16) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double[] buf = new double[348];
+        final int e2 = ExpansionArithmetic.twoProduct(d0, d1, buf, 0, false);
+        final int e5 = ExpansionArithmetic.twoProduct(d3, d4, buf, 2, false);
+        final int e6 = ExpansionArithmetic.expansionSum(buf, 0, e2, buf, 2, e5, buf, 4, false, true, false);
+        final int e7 = ExpansionArithmetic.expansionSquare(buf, 4, e6, buf, 8, true);
+        final int e9 = ExpansionArithmetic.twoProduct(d8, d8, buf, 0, false);
+        final int e11 = ExpansionArithmetic.twoProduct(d10, d10, buf, 2, false);
+        final int e12 = ExpansionArithmetic.expansionSum(buf, 0, e9, buf, 2, e11, buf, 4, false, false, false);
+        final int e13 = ExpansionArithmetic.expansionTimes(buf, 8, e7, buf, 4, e12, buf, 28, true);
+        final int e15 = ExpansionArithmetic.twoProduct(d8, d14, buf, 0, false);
+        final int e17 = ExpansionArithmetic.twoProduct(d10, d16, buf, 2, false);
+        final int e18 = ExpansionArithmetic.expansionSum(buf, 0, e15, buf, 2, e17, buf, 4, false, true, false);
+        final int e19 = ExpansionArithmetic.expansionSquare(buf, 4, e18, buf, 8, true);
+        final int e20 = ExpansionArithmetic.twoProduct(d0, d0, buf, 0, false);
+        final int e21 = ExpansionArithmetic.twoProduct(d3, d3, buf, 2, false);
+        final int e22 = ExpansionArithmetic.expansionSum(buf, 0, e20, buf, 2, e21, buf, 4, false, false, false);
+        final int e23 = ExpansionArithmetic.expansionTimes(buf, 8, e19, buf, 4, e22, buf, 188, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 28, e13, buf, 188, e23, true);
+    }
+
+    static int compareLineLineStageD(double px, double py, double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+        final double[] buf = new double[13638];
+        final int e0 = ExpansionArithmetic.twoDiff(bx, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.twoDiff(py, ay, buf, 2, false);
+        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, e0, buf, 2, e1, buf, 4, false);
+        final int e3 = ExpansionArithmetic.twoDiff(by, ay, buf, 2, false);
+        final int e4 = ExpansionArithmetic.twoDiff(px, ax, buf, 12, false);
+        final int e5 = ExpansionArithmetic.expansionTimes(buf, 2, e3, buf, 12, e4, buf, 14, false);
+        final int e6 = ExpansionArithmetic.fastExpansionSum(buf, 4, e2, buf, 14, e5, buf, 22, false, true, false);
+        final int e7 = ExpansionArithmetic.expansionSquare(buf, 22, e6, buf, 38, true);
+        final int e8 = ExpansionArithmetic.twoDiff(dx, cx, buf, 4, false);
+        final int e9 = ExpansionArithmetic.expansionSquare(buf, 4, e8, buf, 6, false);
+        final int e10 = ExpansionArithmetic.twoDiff(dy, cy, buf, 12, false);
+        final int e11 = ExpansionArithmetic.expansionSquare(buf, 12, e10, buf, 14, false);
+        final int e12 = ExpansionArithmetic.fastExpansionSum(buf, 6, e9, buf, 14, e11, buf, 20, false, false, false);
+        final int e13 = ExpansionArithmetic.expansionTimes(buf, 38, e7, buf, 20, e12, buf, 310, true);
+        final int e14 = ExpansionArithmetic.twoDiff(py, cy, buf, 6, false);
+        final int e15 = ExpansionArithmetic.expansionTimes(buf, 4, e8, buf, 6, e14, buf, 14, false);
+        final int e16 = ExpansionArithmetic.twoDiff(px, cx, buf, 4, false);
+        final int e17 = ExpansionArithmetic.expansionTimes(buf, 12, e10, buf, 4, e16, buf, 22, false);
+        final int e18 = ExpansionArithmetic.fastExpansionSum(buf, 14, e15, buf, 22, e17, buf, 30, false, true, false);
+        final int e19 = ExpansionArithmetic.expansionSquare(buf, 30, e18, buf, 6838, true);
+        final int e20 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 4, false);
+        final int e21 = ExpansionArithmetic.expansionSquare(buf, 2, e3, buf, 10, false);
+        final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 4, e20, buf, 10, e21, buf, 16, false, false, false);
+        final int e23 = ExpansionArithmetic.expansionTimes(buf, 6838, e19, buf, 16, e22, buf, 7110, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 310, e13, buf, 7110, e23, true);
+    }
+
+    /**
+     * Compares signed curvatures of two Voronoi edges. Returns the sign of
+     * {@code ka / na^(3/2) - kb / nb^(3/2)} for positive squared speeds na and nb.
+     */
+    public static int compareCurvature(double ka, double na, double kb, double nb) {
+        int sa = (int) Math.signum(ka);
+        int sb = (int) Math.signum(kb);
+        if (sa != sb) return Integer.compare(sa, sb);
+        if (sa == 0) return 0;
+        int magnitude = curvatureMagnitudeStageA(ka, na, kb, nb);
+        if (magnitude == SIGN_UNCERTAIN) {
+            magnitude = curvatureMagnitudeStageD(ka, na, kb, nb);
+        }
+        return sa * magnitude;
+    }
+
+    static int curvatureMagnitudeStageA(double ka, double na, double kb, double nb) {
+        final double v2 = ka * nb;
+        final double v3 = v2 * v2;
+        final double v4 = v3 * nb;
+        final double v7 = kb * na;
+        final double v8 = v7 * v7;
+        final double v9 = v8 * na;
+        final double v10 = v4 - v9;
+        final double v12 = Math.abs(v2);
+        final double v14 = v12 + 0x1.0p-1022;
+        final double v15 = v14 * v14;
+        final double v16 = v15 + 0x1.0p-1022;
+        final double v17 = Math.abs(nb);
+        final double v18 = v16 * v17;
+        final double v19 = v18 + 0x1.0p-1022;
+        final double v20 = Math.abs(v7);
+        final double v21 = v20 + 0x1.0p-1022;
+        final double v22 = v21 * v21;
+        final double v23 = v22 + 0x1.0p-1022;
+        final double v24 = Math.abs(na);
+        final double v25 = v23 * v24;
+        final double v26 = v25 + 0x1.0p-1022;
+        final double v27 = v19 + v26;
+        final double v28 = 0x1.0000000000004p-51 * v27;
+        final double v30 = v28 + 0x0.0000000000001p-1022;
+        if (Math.abs(v10) > v30) {
+            return (int) Math.copySign(1.0, v10);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static int curvatureMagnitudeStageD(double ka, double na, double kb, double nb) {
+        final double[] buf = new double[32];
+        final int e0 = ExpansionArithmetic.twoProduct(ka, nb, buf, 0, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 2, false);
+        final int e2 = ExpansionArithmetic.scaleExpansion(buf, 2, e1, nb, buf, 8, false);
+        final int e3 = ExpansionArithmetic.twoProduct(kb, na, buf, 0, false);
+        final int e4 = ExpansionArithmetic.expansionSquare(buf, 0, e3, buf, 2, false);
+        final int e5 = ExpansionArithmetic.scaleExpansion(buf, 2, e4, na, buf, 20, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 8, e2, buf, 20, e5, true);
     }
 }

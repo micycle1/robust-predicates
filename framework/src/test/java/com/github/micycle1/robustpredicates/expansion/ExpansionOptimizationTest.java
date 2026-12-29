@@ -39,6 +39,8 @@ class ExpansionOptimizationTest {
     @Test
     void scalarProductsNeedNoStageBStorage() {
         assertEquals(0, new ExpansionEvaluator(Expressions.ORIENT2D, true).scratchSize());
+        assertEquals(0, new ExpansionEvaluator(Expressions.PARALLEL2D, true).scratchSize());
+        assertEquals(0, new ExpansionEvaluator(Expressions.PROJECTION2D, true).scratchSize());
         assertEquals(0, new ExpansionEvaluator(Expressions.DIAMETRAL_CIRCLE_2D, true).scratchSize());
         double a = Math.nextUp(1.0), b = 1 - Math.ulp(1.0);
         assertEquals(1, a * b);
@@ -99,15 +101,7 @@ class ExpansionOptimizationTest {
 
     @Test
     void degreeSixDistanceComparison() {
-        var expr = ExpressionParser.parse("""
-                ux = bx - ax
-                uy = by - ay
-                vx = dx - cx
-                vy = dy - cy
-                h = det2(ux, uy, px - ax, py - ay)
-                k = det2(vx, vy, px - cx, py - cy)
-                h * h * sumSq(vx, vy) - k * k * sumSq(ux, uy)
-                """, List.of("px", "py", "ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"));
+        var expr = Expressions.COMPARE_LINE_LINE;
         var full = new ExpansionEvaluator(expr, false);
         var reduced = new ExpansionEvaluator(expr, true);
         // Sign-only sums and triangular squaring alone needed 13,728 doubles.

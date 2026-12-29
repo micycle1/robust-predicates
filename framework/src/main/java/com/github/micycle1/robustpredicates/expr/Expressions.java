@@ -142,14 +142,72 @@ public final class Expressions {
                             + " {@code p} lies on that circle (equivalently,"
                             + " {@code angle apb} is a right angle).");
 
-    /** All standard predicate definitions, in generation order. */
+    // Voronoi sites and bisectors
+
+    public static final PredicateSpec PARALLEL2D_SPEC = new PredicateSpec("parallel2d",
+            List.of("ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"),
+            "det2(bx - ax, by - ay, dx - cx, dy - cy)",
+            "Sign of AB cross CD. Zero for parallel line sites.");
+
+    public static final PredicateSpec PROJECTION2D_SPEC = new PredicateSpec("projection2d",
+            List.of("ax", "ay", "bx", "by", "px", "py"),
+            "(px - ax) * (bx - ax) + (py - ay) * (by - ay)",
+            "Sign of AP dot AB. Negative if P projects behind A, zero if it projects onto A.");
+
+    public static final PredicateSpec COMPARE_POINT_POINT_SPEC = new PredicateSpec("comparePointPoint",
+            List.of("px", "py", "ax", "ay", "bx", "by"),
+            "sumSq(px - ax, py - ay) - sumSq(px - bx, py - by)",
+            "Negative if P is closer to point site A than B, zero on their bisector.");
+
+    public static final PredicateSpec COMPARE_POINT_LINE_SPEC = new PredicateSpec("comparePointLine",
+            List.of("px", "py", "ax", "ay", "bx", "by", "cx", "cy"),
+            """
+            ux = cx - bx
+            uy = cy - by
+            h = det2(ux, uy, px - bx, py - by)
+            sumSq(px - ax, py - ay) * sumSq(ux, uy) - h * h
+            """,
+            "Negative if P is closer to point A than line BC, zero on their bisector. Requires B and C distinct.");
+
+    public static final PredicateSpec COMPARE_LINE_LINE_SPEC = new PredicateSpec("compareLineLine",
+            List.of("px", "py", "ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"),
+            """
+            ux = bx - ax
+            uy = by - ay
+            vx = dx - cx
+            vy = dy - cy
+            h = det2(ux, uy, px - ax, py - ay)
+            k = det2(vx, vy, px - cx, py - cy)
+            h * h * sumSq(vx, vy) - k * k * sumSq(ux, uy)
+            """,
+            "Negative if P is closer to line AB than CD, zero for equal distances. Each line needs two distinct points.");
+
+    /** Polynomial used after the signed curvature comparison has resolved differing signs. */
+    public static final PredicateSpec CURVATURE_MAGNITUDE_SPEC = new PredicateSpec("curvatureMagnitude",
+            List.of("ka", "na", "kb", "nb"),
+            """
+            a = ka * nb
+            b = kb * na
+            a * a * nb - b * b * na
+            """,
+            "Sign of the difference of squared curvature magnitudes.");
+
+    /** Public polynomial predicates in generation order. Signed curvature uses a separate driver. */
     public static final List<PredicateSpec> SPECS = List.of(
             ORIENT2D_SPEC, ORIENT3D_SPEC, INCIRCLE_SPEC,
-            DIAMETRAL_CIRCLE_2D_SPEC, INSPHERE_SPEC);
+            DIAMETRAL_CIRCLE_2D_SPEC, INSPHERE_SPEC,
+            PARALLEL2D_SPEC, PROJECTION2D_SPEC, COMPARE_POINT_POINT_SPEC,
+            COMPARE_POINT_LINE_SPEC, COMPARE_LINE_LINE_SPEC);
 
     public static final Expression ORIENT2D = ORIENT2D_SPEC.expression();
     public static final Expression ORIENT3D = ORIENT3D_SPEC.expression();
     public static final Expression INCIRCLE = INCIRCLE_SPEC.expression();
     public static final Expression INSPHERE = INSPHERE_SPEC.expression();
     public static final Expression DIAMETRAL_CIRCLE_2D = DIAMETRAL_CIRCLE_2D_SPEC.expression();
+    public static final Expression PARALLEL2D = PARALLEL2D_SPEC.expression();
+    public static final Expression PROJECTION2D = PROJECTION2D_SPEC.expression();
+    public static final Expression COMPARE_POINT_POINT = COMPARE_POINT_POINT_SPEC.expression();
+    public static final Expression COMPARE_POINT_LINE = COMPARE_POINT_LINE_SPEC.expression();
+    public static final Expression COMPARE_LINE_LINE = COMPARE_LINE_LINE_SPEC.expression();
+    public static final Expression CURVATURE_MAGNITUDE = CURVATURE_MAGNITUDE_SPEC.expression();
 }
