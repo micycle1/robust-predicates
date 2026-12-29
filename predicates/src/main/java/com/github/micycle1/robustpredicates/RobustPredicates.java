@@ -8,10 +8,10 @@ package com.github.micycle1.robustpredicates;
  * Adaptive exact geometric predicates: each public method runs a fast
  * floating-point filter with a derived error bound (stage A), an
  * exact-difference expansion stage (stage B) and an exact
- * expansion-arithmetic fallback (stage D), so the returned sign is always
- * the exact sign of the predicate, provided no intermediate product over-
- * or underflows (the same domain restriction as Shewchuk's original
- * routines).
+ * expansion-arithmetic fallback (stage D). Inputs must be finite.
+ * The sign is exact provided expansion intermediates stay finite and
+ * products and their residuals do not lose information to underflow.
+ * Stage A underflow protection does not extend the range of stages B and D.
  *
  * <p>The documented 2D conventions assume the usual mathematical
  * orientation with the y axis pointing up; with a downward y axis (screen

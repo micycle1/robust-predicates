@@ -56,10 +56,10 @@ public final class CodeGenerator {
         sb.append(" * Adaptive exact geometric predicates: each public method runs a fast\n");
         sb.append(" * floating-point filter with a derived error bound (stage A), an\n");
         sb.append(" * exact-difference expansion stage (stage B) and an exact\n");
-        sb.append(" * expansion-arithmetic fallback (stage D), so the returned sign is always\n");
-        sb.append(" * the exact sign of the predicate, provided no intermediate product over-\n");
-        sb.append(" * or underflows (the same domain restriction as Shewchuk's original\n");
-        sb.append(" * routines).\n");
+        sb.append(" * expansion-arithmetic fallback (stage D). Inputs must be finite.\n");
+        sb.append(" * The sign is exact provided expansion intermediates stay finite and\n");
+        sb.append(" * products and their residuals do not lose information to underflow.\n");
+        sb.append(" * Stage A underflow protection does not extend the range of stages B and D.\n");
         sb.append(" *\n");
         sb.append(" * <p>The documented 2D conventions assume the usual mathematical\n");
         sb.append(" * orientation with the y axis pointing up; with a downward y axis (screen\n");

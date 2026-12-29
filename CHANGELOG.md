@@ -8,12 +8,25 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Interval bounds and input range
+
+Interval propagation uses zero as the minimum of a square or absolute value
+when its input spans zero. The README and generated API describe the range
+conditions for expansion arithmetic.
+
 ### Exact filter coefficients
 
 The framework evaluates the error rules at unit roundoff using exact dyadic
 arithmetic. It rounds the two root constants separately, with strict rounding
 for the first inequality. Only the final binary64 literal reaches generated
-code. The framework API now exposes a Dyadic through ErrorTerm.a().
+code. The framework API now exposes a Dyadic through `ErrorTerm.a()`.
+
+| Generated predicate | Root multiplier |
+| --- | --- |
+| `orient2d` and `diametralCircle2d` | `0x1.7fffffe95f621p-52` |
+| `orient3d` | `0x1.bffffff4afb14p-51` |
+| `incircle` | `0x1.3ffffff4afb14p-50` |
+| `insphere` | `0x1.fffffff4afb19p-50` |
 
 ### Protected filter bounds
 

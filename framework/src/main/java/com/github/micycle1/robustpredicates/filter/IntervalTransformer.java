@@ -57,10 +57,8 @@ public final class IntervalTransformer {
             case DIFFERENCE -> Expression.diff(intervalMin(e.left()), intervalMax(e.right()));
             case PRODUCT -> {
                 if (e.left() == e.right()) {
-                    Expression minC = intervalMin(e.left());
-                    Expression maxC = intervalMax(e.left());
-                    yield Expression.min(Expression.product(minC, minC),
-                            Expression.product(maxC, maxC));
+                    Expression closest = minAbs(e.left());
+                    yield Expression.product(closest, closest);
                 }
                 Expression minL = intervalMin(e.left());
                 Expression maxL = intervalMax(e.left());
@@ -72,11 +70,16 @@ public final class IntervalTransformer {
                         Expression.min(Expression.product(maxL, minR),
                                 Expression.product(maxL, maxR)));
             }
-            case ABS -> Expression.min(Expression.abs(intervalMin(e.left())),
-                    Expression.abs(intervalMax(e.left())));
+            case ABS -> minAbs(e.left());
             default -> throw new IllegalArgumentException(
                     "unsupported operator in interval transform: " + e.op());
         };
+    }
+
+    /** Distance from zero to [lo, hi] is max(0, lo, -hi), including intervals crossing zero. */
+    private Expression minAbs(Expression e) {
+        Expression zero = Expression.constant(0);
+        return Expression.max(zero, Expression.max(intervalMin(e), Expression.diff(zero, intervalMax(e))));
     }
 
     private Expression intervalMax(Expression e) {
