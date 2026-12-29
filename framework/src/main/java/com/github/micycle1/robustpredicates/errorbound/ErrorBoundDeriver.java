@@ -12,7 +12,7 @@ import java.util.Map;
  * <p>Every subexpression is assigned an {@link ErrorTerm}: a magnitude
  * expression (built from {@code abs}, {@code +}, {@code *} and underflow-guard
  * constants over the same interned subexpressions as the main expression) and
- * an eps-polynomial coefficient triple. Rules are tried in a fixed order
+ * an exact dyadic coefficient. Rules are tried in a fixed order
  * (inputs assumed exact):
  * <ol>
  *   <li>exact leaves ({@code a = 0});</li>
@@ -22,8 +22,8 @@ import java.util.Map;
  *   <li>general sum/difference — worst child bound inflated by
  *       {@code (1+u)} plus one {@code u};</li>
  *   <li>Ozaki et al. lemma 3.1 for {@code (a±b)*(c±d)} with leaf operands,
- *       {@code a = (3, -(phi-14), 0)} with {@code phi = 94906264} for double;</li>
- *   <li>general product — child polynomials multiplied, inflated, plus one
+ *       {@code a = 3u - (phi-14)u^2} with {@code phi = 94906264} for double;</li>
+ *   <li>general product — child coefficients combined, inflated, plus one
  *       {@code u}.</li>
  * </ol>
  *
@@ -38,6 +38,11 @@ public final class ErrorBoundDeriver {
 
     /** Ozaki phi constant for IEEE double (53 mantissa digits). */
     public static final long PHI = 94_906_264L;
+
+    private static final Dyadic ONE_PLUS_U = Dyadic.ONE.add(Dyadic.U);
+    private static final Dyadic ONE_MINUS_U = Dyadic.ONE.add(Dyadic.of(-1).multiply(Dyadic.U));
+    private static final Dyadic OZAKI = Dyadic.of(3).add(Dyadic.of(14 - PHI).multiply(Dyadic.U))
+            .multiply(Dyadic.U);
 
     private final boolean underflowProtection;
     private final Map<Expression, ErrorTerm> memo = new IdentityHashMap<>();
@@ -72,13 +77,13 @@ public final class ErrorBoundDeriver {
             Expression magnitude = e.op() == Op.CONSTANT
                     ? Expression.constant(Math.abs(e.value()))
                     : Expression.abs(e);
-            return new ErrorTerm(magnitude, EpsCoefficients.ZERO);
+            return new ErrorTerm(magnitude, Dyadic.ZERO);
         }
         boolean sumDiff = e.op() == Op.SUM || e.op() == Op.DIFFERENCE;
         boolean bothLeaves = e.left().isLeaf() && e.right().isLeaf();
         // Rule: exact_leaves_sumdiff
         if (sumDiff && bothLeaves) {
-            return new ErrorTerm(Expression.abs(e), EpsCoefficients.ONE_EPS);
+            return new ErrorTerm(Expression.abs(e), Dyadic.U);
         }
         if (e.op() == Op.PRODUCT) {
             // Rule: pow2_product
@@ -86,32 +91,32 @@ public final class ErrorBoundDeriver {
                 ErrorTerm leb = derive(e.left());
                 ErrorTerm reb = derive(e.right());
                 return new ErrorTerm(Expression.product(leb.magnitude(), reb.magnitude()),
-                        EpsCoefficients.max(leb.a(), reb.a()));
+                        leb.a().max(reb.a()));
             }
             // Rule: exact_leaves_product
             if (bothLeaves) {
-                return new ErrorTerm(guarded(Expression.abs(e), 1), EpsCoefficients.ONE_EPS);
+                return new ErrorTerm(guarded(Expression.abs(e), 1), Dyadic.U);
             }
         }
         // Rule: inexacts_sumdiff
         if (sumDiff) {
             ErrorTerm leb = derive(e.left());
             ErrorTerm reb = derive(e.right());
-            EpsCoefficients a = EpsCoefficients.max(leb.a(), reb.a())
-                    .multBy1PlusEps().incFirst();
+            Dyadic a = leb.a().max(reb.a())
+                    .multiply(ONE_PLUS_U).add(Dyadic.U);
             return new ErrorTerm(Expression.sum(leb.magnitude(), reb.magnitude()), a);
         }
         if (e.op() == Op.PRODUCT) {
             // Rule: ozaki_simple_fp_lemma_31 for (a±b)*(c±d) with leaf operands
             if (isLeafSumDiff(e.left()) && isLeafSumDiff(e.right())) {
                 return new ErrorTerm(guarded(Expression.abs(e), 1),
-                        new EpsCoefficients(3, -(PHI - 14), 0));
+                        OZAKI);
             }
             // Rule: inexacts_product
             ErrorTerm leb = derive(e.left());
             ErrorTerm reb = derive(e.right());
-            EpsCoefficients a = EpsCoefficients.product(leb.a(), reb.a())
-                    .multBy1PlusEps().incFirst();
+            Dyadic a = leb.a().add(reb.a()).add(leb.a().multiply(reb.a()))
+                    .multiply(ONE_PLUS_U).add(Dyadic.U);
             Expression magnitude = guarded(
                     Expression.product(leb.magnitude(), reb.magnitude()), 1);
             return new ErrorTerm(magnitude, a);
@@ -172,13 +177,15 @@ public final class ErrorBoundDeriver {
         }
         ErrorTerm leb = derive(root.left());
         ErrorTerm reb = derive(root.right());
-        EpsCoefficients a = EpsCoefficients.max(leb.a(), reb.a())
-                .divBy1MinusEps().multBy1PlusEps().multBy1PlusEps();
-        long c = EpsCoefficients.roundToNextPow2(a.a0());
-        long epsSquareCoeff = c == 0 ? 0
-                : (a.a2() > 0 ? c * ((a.a1() + 1) / c + 1) : c * (a.a1() / c + 1));
-        double constant = a.a0() * U + epsSquareCoeff * U * U;
+        Dyadic a3 = strictMultiplier(leb.a().max(reb.a()));
+        double constant = a3.multiply(ONE_PLUS_U).multiply(ONE_PLUS_U)
+                .upperQuotient(Dyadic.ONE, false).asDouble();
         return new Condition(constant, Expression.sum(leb.magnitude(), reb.magnitude()));
+    }
+
+    // Theorem 1 requires a representable a3 strictly above max(a1,a2)/(1-u).
+    static Dyadic strictMultiplier(Dyadic maxChild) {
+        return maxChild.upperQuotient(ONE_MINUS_U, true);
     }
 
     public Expression deriveErrorExpression(Expression root) {

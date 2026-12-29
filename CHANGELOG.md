@@ -8,6 +8,13 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Exact filter coefficients
+
+The framework evaluates the error rules at unit roundoff using exact dyadic
+arithmetic. It rounds the two root constants separately, with strict rounding
+for the first inequality. Only the final binary64 literal reaches generated
+code. The framework API now exposes a Dyadic through ErrorTerm.a().
+
 ### Protected filter bounds
 
 Stage A keeps each product guard in evaluation order and adds the smallest

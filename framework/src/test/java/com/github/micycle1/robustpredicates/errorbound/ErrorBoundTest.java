@@ -12,6 +12,7 @@ import com.github.micycle1.robustpredicates.reference.InputGenerators;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -23,37 +24,46 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ErrorBoundTest {
 
     @Test
-    void coefficientAlgebraMatchesHandComputedValues() {
-        // orient2d by hand: leaf diffs have a = (1,0,0); products of two such
-        // diffs hit the Ozaki rule a = (3, -(phi-14), 0).
-        EpsCoefficients leafDiff = EpsCoefficients.ONE_EPS;
-        assertEquals(new EpsCoefficients(1, 1, 0), leafDiff.multBy1PlusEps());
-        assertEquals(new EpsCoefficients(2, 1, 0), leafDiff.multBy1PlusEps().incFirst());
-        assertEquals(new EpsCoefficients(2, 3, 3),
-                EpsCoefficients.product(new EpsCoefficients(1, 1, 1),
-                        new EpsCoefficients(1, 1, 0)));
-        assertEquals(new EpsCoefficients(3, 5, 9),
-                new EpsCoefficients(3, 2, 3).divBy1MinusEps());
-        assertEquals(4, EpsCoefficients.roundToNextPow2(3));
-        assertEquals(0, EpsCoefficients.roundToNextPow2(0));
-        assertEquals(8, EpsCoefficients.roundToNextPow2(8));
+    void rootRoundingSatisfiesBothInequalities() {
+        Expression x = Expression.arg(1), y = Expression.arg(2);
+        Expression simple = Expression.sum(Expression.sum(x, y), Expression.arg(3));
+        var roots = new ArrayList<Expression>();
+        Expressions.SPECS.forEach(spec -> roots.add(spec.expression()));
+        roots.add(simple);
+        roots.add(Expression.diff(x, y));
+        Expression power = Expression.product(x, y);
+        for (int i = 0; i < 6; i++) {
+            power = Expression.product(power, power);
+            roots.add(Expression.diff(power, x));
+        }
+        var deriver = new ErrorBoundDeriver();
+        BigDecimal u = new BigDecimal(ErrorBoundDeriver.U);
+        BigDecimal denominator = BigDecimal.ONE.subtract(u);
+        for (Expression root : roots) {
+            Dyadic child = deriver.derive(root.left()).a().max(deriver.derive(root.right()).a());
+            BigDecimal exact = new BigDecimal(child.significand())
+                    .divide(new BigDecimal(BigInteger.ONE.shiftLeft(-child.exponent())));
+            double a3 = ErrorBoundDeriver.strictMultiplier(child).asDouble();
+            double a4 = deriver.deriveCondition(root).constant();
+            assertTrue(new BigDecimal(a3).multiply(denominator).compareTo(exact) > 0);
+            assertTrue(new BigDecimal(Math.nextDown(a3)).multiply(denominator).compareTo(exact) <= 0);
+            BigDecimal required = new BigDecimal(a3).multiply(BigDecimal.ONE.add(u).pow(2));
+            assertTrue(new BigDecimal(a4).compareTo(required) >= 0);
+            assertTrue(new BigDecimal(Math.nextDown(a4)).compareTo(required) < 0);
+        }
+        assertEquals(0x1.0000000000003p-53, deriver.deriveCondition(simple).constant());
+        assertTrue(deriver.deriveCondition(Expressions.ORIENT2D).constant() < 3 * ErrorBoundDeriver.U);
     }
 
     @Test
-    void orient2dConditionConstant() {
-        // Golden constant, derived by hand from the rules: the root's
-        // children are Ozaki products with a = (3, -(phi-14), 0),
-        // phi = 94906264. Finalization: div_by_1_minus_eps gives
-        // (3, -94906247, -94906246), two mult_by_1_plus_eps give
-        // (3, -94906241, ...); c = 4 and the eps^2 coefficient rounds to
-        // 4 * (-94906241/4 + 1) = -94906236. The constant is therefore
-        // slightly BELOW the classic 3u thanks to the Ozaki lemma.
-        ErrorBoundDeriver deriver = new ErrorBoundDeriver();
-        ErrorBoundDeriver.Condition condition =
-                deriver.deriveCondition(Expressions.ORIENT2D);
-        double u = ErrorBoundDeriver.U;
-        assertEquals(3 * u - 94906236.0 * u * u, condition.constant());
-        assertTrue(condition.constant() < 3 * u, "Ozaki rule tightens below 3u");
+    void repeatedProductsRetainHigherOrderTerms() {
+        Expression x = Expression.product(Expression.arg(1), Expression.arg(2));
+        for (int i = 0; i < 3; i++) x = Expression.product(x, x);
+        Dyadic actual = new ErrorBoundDeriver().derive(x).a();
+        // Three squarings give (1+u)^15 - 1, including the term at 2^-795.
+        BigInteger denominator = BigInteger.ONE.shiftLeft(53);
+        assertEquals(new Dyadic(denominator.add(BigInteger.ONE).pow(15)
+                .subtract(denominator.pow(15)), -795), actual);
     }
 
     @Test

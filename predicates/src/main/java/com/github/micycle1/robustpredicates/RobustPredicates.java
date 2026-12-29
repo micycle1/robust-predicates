@@ -164,7 +164,7 @@ public final class RobustPredicates {
         final double v60 = v58 * v59;
         final double v61 = v60 + 0x1.0p-1022;
         final double v62 = v53 + v61;
-        final double v63 = 0x1.bffffff4afb15p-51 * v62;
+        final double v63 = 0x1.bffffff4afb14p-51 * v62;
         final double v65 = v63 + 0x0.0000000000001p-1022;
         if (v34 > v65) {
             return 1;
@@ -346,7 +346,7 @@ public final class RobustPredicates {
         final double v74 = v68 * v73;
         final double v75 = v74 + 0x1.0p-1022;
         final double v76 = v63 + v75;
-        final double v77 = 0x1.3ffffff4afb15p-50 * v76;
+        final double v77 = 0x1.3ffffff4afb14p-50 * v76;
         final double v79 = v77 + 0x0.0000000000001p-1022;
         if (v36 > v79) {
             return 1;
@@ -722,7 +722,7 @@ public final class RobustPredicates {
         final double v200 = v191 * v199;
         final double v201 = v200 + 0x1.0p-1022;
         final double v202 = v183 + v201;
-        final double v203 = 0x1.fffffff4afb1ap-50 * v202;
+        final double v203 = 0x1.fffffff4afb19p-50 * v202;
         final double v205 = v203 + 0x0.0000000000001p-1022;
         if (v91 > v205) {
             return 1;
