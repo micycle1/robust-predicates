@@ -15,7 +15,7 @@ public record ExpansionProgram(List<Instruction> instructions, int scratchSize, 
     public enum Kernel {
         CHECK_DIFF, TWO_SUM, TWO_DIFF, TWO_PRODUCT,
         GROW, SCALE, SUM, FAST_SUM, SQUARE, PRODUCT,
-        SCALAR_SIGN, GROW_SIGN, SUM_SIGN
+        SCALAR_SIGN, GROW_SIGN, SUM_SIGN, PRODUCT_FACTORS, PRODUCT_PAIR_SIGN
     }
 
     /** Index of the producing instruction, or -1 for an input or constant. */

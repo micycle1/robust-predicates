@@ -15,6 +15,7 @@ import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansion
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.fastExpansionSum;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.growExpansion;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.growExpansionSign;
+import static com.github.micycle1.robustpredicates.ExpansionArithmetic.productPairSign;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.scaleExpansion;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.signOf;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoDiff;
@@ -86,8 +87,8 @@ public final class ExpansionEvaluator {
             }
         }
 
-        double[] buf = new double[scratchSize()];
-        int[] ends = new int[steps.size()];
+        double[] buf = scratchSize() == 0 ? null : new double[scratchSize()];
+        int[] ends = scratchSize() == 0 ? null : new int[steps.size()];
         for (int i = 0; i <= root; i++) {
             Instruction step = steps.get(i);
             Expression a = step.first().expression(), b = step.second().expression();
@@ -97,27 +98,28 @@ public final class ExpansionEvaluator {
             int out = step.start();
             boolean ze = step.zeroEliminate(), minus = step.subtract();
             switch (step.kernel()) {
-                case CHECK_DIFF -> {
-                    buf[out] = leafValue(a, args) - leafValue(b, args);
-                    ends[i] = out + 1;
+                case CHECK_DIFF, PRODUCT_FACTORS -> { /* Scalar operands have no slice. */ }
+                case PRODUCT_PAIR_SIGN -> {
+                    return productPairSign(scalar(a.left(), args), scalar(a.right(), args),
+                            scalar(b.left(), args), scalar(b.right(), args), minus);
                 }
-                case TWO_SUM -> ends[i] = twoSum(leafValue(a, args), leafValue(b, args), buf, out, ze);
-                case TWO_DIFF -> ends[i] = twoDiff(leafValue(a, args), leafValue(b, args), buf, out, ze);
-                case TWO_PRODUCT -> ends[i] = twoProduct(leafValue(a, args), leafValue(b, args), buf, out, ze);
-                case GROW -> ends[i] = growExpansion(buf, ls, ends[l], leafValue(b, args), buf, out,
+                case TWO_SUM -> ends[i] = twoSum(scalar(a, args), scalar(b, args), buf, out, ze);
+                case TWO_DIFF -> ends[i] = twoDiff(scalar(a, args), scalar(b, args), buf, out, ze);
+                case TWO_PRODUCT -> ends[i] = twoProduct(scalar(a, args), scalar(b, args), buf, out, ze);
+                case GROW -> ends[i] = growExpansion(buf, ls, ends[l], scalar(b, args), buf, out,
                         minus && step.reversed(), minus && !step.reversed(), ze);
-                case SCALE -> ends[i] = scaleExpansion(buf, ls, ends[l], leafValue(b, args), buf, out, ze);
+                case SCALE -> ends[i] = scaleExpansion(buf, ls, ends[l], scalar(b, args), buf, out, ze);
                 case SUM -> ends[i] = expansionSum(buf, ls, ends[l], buf, rs, ends[r], buf, out, false, minus, ze);
                 case FAST_SUM -> ends[i] = fastExpansionSum(buf, ls, ends[l], buf, rs, ends[r],
                         buf, out, false, minus, ze);
                 case SQUARE -> ends[i] = expansionSquare(buf, ls, ends[l], buf, out, ze);
                 case PRODUCT -> ends[i] = expansionTimes(buf, ls, ends[l], buf, rs, ends[r], buf, out, ze);
                 case SCALAR_SIGN -> {
-                    double x = leafValue(a, args), y = leafValue(b, args);
+                    double x = scalar(a, args), y = scalar(b, args);
                     return (int) Math.signum(minus ? x - y : x + y);
                 }
                 case GROW_SIGN -> {
-                    double x = leafValue(b, args);
+                    double x = scalar(b, args);
                     int sign = growExpansionSign(buf, ls, ends[l], minus ? -x : x);
                     return minus && step.reversed() ? -sign : sign;
                 }
@@ -127,6 +129,11 @@ public final class ExpansionEvaluator {
             }
         }
         return signOf(buf, steps.get(root).start(), ends[root]);
+    }
+
+    /** A non-leaf scalar is a subtraction certified by the Stage B prepass. */
+    private static double scalar(Expression e, double[] args) {
+        return e.isLeaf() ? leafValue(e, args) : leafValue(e.left(), args) - leafValue(e.right(), args);
     }
 
     private static double leafValue(Expression leaf, double[] args) {

@@ -1,5 +1,7 @@
 package com.github.micycle1.robustpredicates.expansion;
 
+import com.github.micycle1.robustpredicates.ExpansionArithmetic;
+import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.expr.ExpressionParser;
 import com.github.micycle1.robustpredicates.filter.Sign;
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,33 @@ class ExpansionOptimizationTest {
             assertEquals(0, difference.scratchSize());
             assertEquals(stageB ? Sign.UNCERTAIN : 1, difference.evaluateSign(values));
             assertEquals(0, difference.evaluateSign(new double[]{1, 1, 0}));
+        }
+    }
+
+    @Test
+    void scalarProductsNeedNoStageBStorage() {
+        assertEquals(0, new ExpansionEvaluator(Expressions.ORIENT2D, true).scratchSize());
+        assertEquals(0, new ExpansionEvaluator(Expressions.DIAMETRAL_CIRCLE_2D, true).scratchSize());
+        double a = Math.nextUp(1.0), b = 1 - Math.ulp(1.0);
+        assertEquals(1, a * b);
+        // Exact product is 1 - 2^-104. Only the residual distinguishes it from 1.
+        assertEquals(-1, ExpansionArithmetic.productPairSign(a, b, 1, 1, true));
+        assertEquals(1, ExpansionArithmetic.productPairSign(1, 1, -a, b, false));
+        assertEquals(0, ExpansionArithmetic.productPairSign(0, 1, -0.0, 2, true));
+        assertEquals(Sign.UNCERTAIN, ExpansionArithmetic.productPairSign(
+                Double.MIN_NORMAL, Double.MIN_NORMAL, 0, 1, true));
+        assertEquals(Sign.UNCERTAIN, ExpansionArithmetic.productPairSign(
+                Double.MAX_VALUE, 2, Double.MAX_VALUE, 3, true));
+    }
+
+    @Test
+    void checkedScalarsKeepOperandOrder() {
+        var names = List.of("a", "b", "c");
+        double[] args = {5, 3, 2};
+        for (String body : List.of("(a-b) - b*c", "(a-b) - (a-c)", "(a-b) - (b-c) * a",
+                "((a-b) - b*c) * (a-c) + c", "(b-c) * (a-b) - (a-c) * b")) {
+            var expr = ExpressionParser.parse(body, names);
+            assertEquals(-1, new ExpansionEvaluator(expr, true).evaluateSign(args), body);
         }
     }
 

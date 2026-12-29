@@ -236,15 +236,13 @@ public final class CodeGenerator {
             }
         }
 
-        sb.append("        final double[] buf = new double[").append(program.scratchSize())
-                .append("];\n");
+        if (program.scratchSize() > 0) {
+            sb.append("        final double[] buf = new double[").append(program.scratchSize()).append("];\n");
+        }
 
         for (int i = 0; i < steps.size(); i++) {
             Instruction step = steps.get(i);
-            if (step.kernel() == Kernel.CHECK_DIFF) {
-                sb.append("        buf[").append(step.start()).append("] = d").append(i).append(";\n");
-                continue;
-            }
+            if (step.kernel() == Kernel.CHECK_DIFF || step.kernel() == Kernel.PRODUCT_FACTORS) continue;
             String call = expansionCall(step, steps, spec);
             if (i == root && step.capacity() == 0) {
                 sb.append("        return ").append(call).append(";\n    }\n");
@@ -278,16 +276,19 @@ public final class CodeGenerator {
             case GROW_SIGN -> (minus && step.reversed() ? "-" : "") + arithmetic + "growExpansionSign("
                     + a + ", " + (minus ? "-(" + b + ")" : b) + ")";
             case SUM_SIGN -> arithmetic + "expansionSumSign(" + inputs + ", " + minus + ")";
-            case CHECK_DIFF -> throw new IllegalStateException("difference belongs to the tail checks");
+            case PRODUCT_PAIR_SIGN -> arithmetic + "productPairSign(" + inputs + ", " + minus + ")";
+            case CHECK_DIFF, PRODUCT_FACTORS -> throw new IllegalStateException("inline operand");
         };
     }
 
     private static String operand(Operand operand, List<Instruction> steps, PredicateSpec spec) {
         if (operand.index() < 0) return leafRef(operand.expression(), spec);
         Instruction input = steps.get(operand.index());
-        String end = input.kernel() == Kernel.CHECK_DIFF
-                ? String.valueOf(input.start() + 1) : "e" + operand.index();
-        return "buf, " + input.start() + ", " + end;
+        return switch (input.kernel()) {
+            case CHECK_DIFF -> "d" + operand.index();
+            case PRODUCT_FACTORS -> operand(input.first(), steps, spec) + ", " + operand(input.second(), steps, spec);
+            default -> "buf, " + input.start() + ", e" + operand.index();
+        };
     }
 
     private static String leafRef(Expression leaf, PredicateSpec spec) {

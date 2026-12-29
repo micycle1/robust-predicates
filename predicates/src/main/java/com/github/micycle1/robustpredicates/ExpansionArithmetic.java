@@ -414,6 +414,28 @@ public final class ExpansionArithmetic {
     // ------------------------------------------------------------------
 
     /**
+     * Sign of a*b +/- c*d after Stage B certified all scalar operands.
+     * Rounding is monotone, so only equal rounded products require residuals.
+     * Return SIGN_UNCERTAIN when the tied products may have lost residual bits.
+     */
+    public static int productPairSign(double a, double b, double c, double d, boolean subtract) {
+        double p = a * b;
+        double other = subtract ? c : -c;
+        double q = other * d;
+        if (p > q) return 1;
+        if (p < q) return -1;
+        if (p == 0 && (a == 0 || b == 0) && (c == 0 || d == 0)) return 0;
+        // A product has at most 106 significant bits. Even one binade
+        // below 2^-968 its lowest bit is at least 2^(-969-105) = 2^-1074.
+        if (!Double.isFinite(p) || !Double.isFinite(q) || Math.abs(p) < 0x1p-968) {
+            return RobustPredicates.SIGN_UNCERTAIN;
+        }
+        double pt = twoProductTail(a, b, p);
+        double qt = twoProductTail(other, d, q);
+        return pt > qt ? 1 : pt < qt ? -1 : 0;
+    }
+
+    /**
      * Sign of e +/- f without writing the merged expansion. As in
      * fastExpansionSum, merge by magnitude and accumulate with TwoSum.
      * If cancellation leaves a zero head, the last nonzero tail decides.

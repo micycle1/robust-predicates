@@ -8,6 +8,14 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Scalar Stage B operations
+
+Checked differences stay scalar. Products of scalars use TwoProduct and
+mixed products use ScaleExpansion. The Stage B methods for orient2d and
+diametralCircle2d compare two rounded products and, on ties, their FMA
+residuals without allocating expansion arrays. Unsafe ties defer to Stage D.
+The supported input range of the complete predicate is unchanged.
+
 ### Shared expansion planning
 
 The expansion planner selects kernels, operand order and scratch slices once

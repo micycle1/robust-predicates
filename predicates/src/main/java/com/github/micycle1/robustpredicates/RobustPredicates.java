@@ -91,14 +91,7 @@ public final class RobustPredicates {
         if (ExpansionArithmetic.twoDiffTail(by, ay, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        final double[] buf = new double[8];
-        buf[0] = d0;
-        buf[1] = d1;
-        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
-        buf[4] = d3;
-        buf[5] = d4;
-        final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, true);
+        return ExpansionArithmetic.productPairSign(d0, d1, d3, d4, true);
     }
 
     static int orient2dStageD(double ax, double ay, double bx, double by, double cx, double cy) {
@@ -250,30 +243,21 @@ public final class RobustPredicates {
         if (ExpansionArithmetic.twoDiffTail(az, dz, d20) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        final double[] buf = new double[73];
-        buf[0] = d0;
-        buf[1] = d1;
-        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
-        buf[4] = d3;
-        buf[5] = d4;
-        final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, true, false);
-        buf[12] = d7;
-        final int e8 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 12, 13, buf, 13, false);
-        buf[21] = d9;
-        final int e10 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 21, 22, buf, 22, false);
-        buf[24] = d11;
-        final int e12 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 5, 6, buf, 25, false);
-        final int e13 = ExpansionArithmetic.expansionSum(buf, 22, e10, buf, 25, e12, buf, 27, false, true, false);
-        buf[31] = d14;
-        final int e15 = ExpansionArithmetic.expansionTimes(buf, 27, e13, buf, 31, 32, buf, 32, false);
-        final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 13, e8, buf, 32, e15, buf, 40, false, true, false);
-        final int e17 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 21, 22, buf, 56, false);
-        final int e18 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 1, 2, buf, 58, false);
-        final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
-        buf[64] = d20;
-        final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
-        return ExpansionArithmetic.expansionSumSign(buf, 40, e16, buf, 65, e21, false);
+        final double[] buf = new double[64];
+        final int e2 = ExpansionArithmetic.twoProduct(d0, d1, buf, 0, false);
+        final int e5 = ExpansionArithmetic.twoProduct(d3, d4, buf, 2, false);
+        final int e6 = ExpansionArithmetic.expansionSum(buf, 0, e2, buf, 2, e5, buf, 4, false, true, false);
+        final int e8 = ExpansionArithmetic.scaleExpansion(buf, 4, e6, d7, buf, 8, false);
+        final int e10 = ExpansionArithmetic.twoProduct(d0, d9, buf, 16, false);
+        final int e12 = ExpansionArithmetic.twoProduct(d11, d4, buf, 18, false);
+        final int e13 = ExpansionArithmetic.expansionSum(buf, 16, e10, buf, 18, e12, buf, 20, false, true, false);
+        final int e15 = ExpansionArithmetic.scaleExpansion(buf, 20, e13, d14, buf, 24, false);
+        final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 8, e8, buf, 24, e15, buf, 32, false, true, false);
+        final int e17 = ExpansionArithmetic.twoProduct(d3, d9, buf, 48, false);
+        final int e18 = ExpansionArithmetic.twoProduct(d11, d1, buf, 50, false);
+        final int e19 = ExpansionArithmetic.expansionSum(buf, 48, e17, buf, 50, e18, buf, 52, false, true, false);
+        final int e21 = ExpansionArithmetic.scaleExpansion(buf, 52, e19, d20, buf, 56, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 32, e16, buf, 56, e21, false);
     }
 
     static int orient3dStageD(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz) {
@@ -447,36 +431,30 @@ public final class RobustPredicates {
         if (ExpansionArithmetic.twoDiffTail(cx, dx, d9) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        final double[] buf = new double[214];
-        buf[0] = d0;
-        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, 1, buf, 1, false);
-        buf[3] = d2;
-        final int e3 = ExpansionArithmetic.expansionSquare(buf, 3, 4, buf, 4, false);
-        final int e4 = ExpansionArithmetic.expansionSum(buf, 1, e1, buf, 4, e3, buf, 6, false, false, false);
-        buf[10] = d5;
-        buf[11] = d6;
-        final int e7 = ExpansionArithmetic.expansionTimes(buf, 10, 11, buf, 11, 12, buf, 12, false);
-        buf[14] = d8;
-        buf[15] = d9;
-        final int e10 = ExpansionArithmetic.expansionTimes(buf, 14, 15, buf, 15, 16, buf, 16, false);
-        final int e11 = ExpansionArithmetic.expansionSum(buf, 12, e7, buf, 16, e10, buf, 18, false, true, false);
-        final int e12 = ExpansionArithmetic.expansionTimes(buf, 6, e4, buf, 18, e11, buf, 22, true);
-        final int e13 = ExpansionArithmetic.expansionSquare(buf, 10, 11, buf, 54, false);
-        final int e14 = ExpansionArithmetic.expansionSquare(buf, 14, 15, buf, 56, false);
-        final int e15 = ExpansionArithmetic.expansionSum(buf, 54, e13, buf, 56, e14, buf, 58, false, false, false);
-        final int e16 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 11, 12, buf, 62, false);
-        final int e17 = ExpansionArithmetic.expansionTimes(buf, 3, 4, buf, 15, 16, buf, 64, false);
-        final int e18 = ExpansionArithmetic.expansionSum(buf, 62, e16, buf, 64, e17, buf, 66, false, true, false);
-        final int e19 = ExpansionArithmetic.expansionTimes(buf, 58, e15, buf, 66, e18, buf, 70, true);
-        final int e20 = ExpansionArithmetic.fastExpansionSum(buf, 22, e12, buf, 70, e19, buf, 102, false, true, true);
-        final int e21 = ExpansionArithmetic.expansionSquare(buf, 15, 16, buf, 166, false);
-        final int e22 = ExpansionArithmetic.expansionSquare(buf, 11, 12, buf, 168, false);
-        final int e23 = ExpansionArithmetic.expansionSum(buf, 166, e21, buf, 168, e22, buf, 170, false, false, false);
-        final int e24 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 14, 15, buf, 174, false);
-        final int e25 = ExpansionArithmetic.expansionTimes(buf, 3, 4, buf, 10, 11, buf, 176, false);
-        final int e26 = ExpansionArithmetic.expansionSum(buf, 174, e24, buf, 176, e25, buf, 178, false, true, false);
-        final int e27 = ExpansionArithmetic.expansionTimes(buf, 170, e23, buf, 178, e26, buf, 182, true);
-        return ExpansionArithmetic.expansionSumSign(buf, 102, e20, buf, 182, e27, false);
+        final double[] buf = new double[208];
+        final int e1 = ExpansionArithmetic.twoProduct(d0, d0, buf, 0, false);
+        final int e3 = ExpansionArithmetic.twoProduct(d2, d2, buf, 2, false);
+        final int e4 = ExpansionArithmetic.expansionSum(buf, 0, e1, buf, 2, e3, buf, 4, false, false, false);
+        final int e7 = ExpansionArithmetic.twoProduct(d5, d6, buf, 8, false);
+        final int e10 = ExpansionArithmetic.twoProduct(d8, d9, buf, 10, false);
+        final int e11 = ExpansionArithmetic.expansionSum(buf, 8, e7, buf, 10, e10, buf, 12, false, true, false);
+        final int e12 = ExpansionArithmetic.expansionTimes(buf, 4, e4, buf, 12, e11, buf, 16, true);
+        final int e13 = ExpansionArithmetic.twoProduct(d5, d5, buf, 48, false);
+        final int e14 = ExpansionArithmetic.twoProduct(d8, d8, buf, 50, false);
+        final int e15 = ExpansionArithmetic.expansionSum(buf, 48, e13, buf, 50, e14, buf, 52, false, false, false);
+        final int e16 = ExpansionArithmetic.twoProduct(d0, d6, buf, 56, false);
+        final int e17 = ExpansionArithmetic.twoProduct(d2, d9, buf, 58, false);
+        final int e18 = ExpansionArithmetic.expansionSum(buf, 56, e16, buf, 58, e17, buf, 60, false, true, false);
+        final int e19 = ExpansionArithmetic.expansionTimes(buf, 52, e15, buf, 60, e18, buf, 64, true);
+        final int e20 = ExpansionArithmetic.fastExpansionSum(buf, 16, e12, buf, 64, e19, buf, 96, false, true, true);
+        final int e21 = ExpansionArithmetic.twoProduct(d9, d9, buf, 160, false);
+        final int e22 = ExpansionArithmetic.twoProduct(d6, d6, buf, 162, false);
+        final int e23 = ExpansionArithmetic.expansionSum(buf, 160, e21, buf, 162, e22, buf, 164, false, false, false);
+        final int e24 = ExpansionArithmetic.twoProduct(d0, d8, buf, 168, false);
+        final int e25 = ExpansionArithmetic.twoProduct(d2, d5, buf, 170, false);
+        final int e26 = ExpansionArithmetic.expansionSum(buf, 168, e24, buf, 170, e25, buf, 172, false, true, false);
+        final int e27 = ExpansionArithmetic.expansionTimes(buf, 164, e23, buf, 172, e26, buf, 176, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 96, e20, buf, 176, e27, false);
     }
 
     static int incircleStageD(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
@@ -577,14 +555,7 @@ public final class RobustPredicates {
         if (ExpansionArithmetic.twoDiffTail(by, py, d4) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        final double[] buf = new double[8];
-        buf[0] = d0;
-        buf[1] = d1;
-        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
-        buf[4] = d3;
-        buf[5] = d4;
-        final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        return ExpansionArithmetic.expansionSumSign(buf, 2, e2, buf, 6, e5, false);
+        return ExpansionArithmetic.productPairSign(d0, d1, d3, d4, false);
     }
 
     static int diametralCircle2dStageD(double ax, double ay, double bx, double by, double px, double py) {
@@ -927,84 +898,72 @@ public final class RobustPredicates {
         if (ExpansionArithmetic.twoDiffTail(az, ez, d28) != 0.0) {
             return SIGN_UNCERTAIN;
         }
-        final double[] buf = new double[2972];
-        buf[0] = d0;
-        buf[1] = d1;
-        final int e2 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 1, 2, buf, 2, false);
-        buf[4] = d3;
-        buf[5] = d4;
-        final int e5 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 5, 6, buf, 6, false);
-        final int e6 = ExpansionArithmetic.expansionSum(buf, 2, e2, buf, 6, e5, buf, 8, false, true, false);
-        buf[12] = d7;
-        final int e8 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 12, 13, buf, 13, false);
-        buf[21] = d9;
-        final int e10 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 21, 22, buf, 22, false);
-        buf[24] = d11;
-        final int e12 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 5, 6, buf, 25, false);
-        final int e13 = ExpansionArithmetic.expansionSum(buf, 22, e10, buf, 25, e12, buf, 27, false, true, false);
-        buf[31] = d14;
-        final int e15 = ExpansionArithmetic.expansionTimes(buf, 27, e13, buf, 31, 32, buf, 32, false);
-        final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 13, e8, buf, 32, e15, buf, 40, false, true, false);
-        final int e17 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 21, 22, buf, 56, false);
-        final int e18 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 1, 2, buf, 58, false);
-        final int e19 = ExpansionArithmetic.expansionSum(buf, 56, e17, buf, 58, e18, buf, 60, false, true, false);
-        buf[64] = d20;
-        final int e21 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 64, 65, buf, 65, false);
-        final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 40, e16, buf, 65, e21, buf, 73, false, false, true);
-        buf[97] = d23;
-        final int e24 = ExpansionArithmetic.expansionSquare(buf, 97, 98, buf, 98, false);
-        buf[100] = d25;
-        final int e26 = ExpansionArithmetic.expansionSquare(buf, 100, 101, buf, 101, false);
-        final int e27 = ExpansionArithmetic.expansionSum(buf, 98, e24, buf, 101, e26, buf, 103, false, false, false);
-        buf[107] = d28;
-        final int e29 = ExpansionArithmetic.expansionSquare(buf, 107, 108, buf, 108, false);
-        final int e30 = ExpansionArithmetic.expansionSum(buf, 103, e27, buf, 108, e29, buf, 110, false, false, false);
-        final int e31 = ExpansionArithmetic.expansionTimes(buf, 73, e22, buf, 110, e30, buf, 116, true);
-        final int e32 = ExpansionArithmetic.expansionTimes(buf, 8, e6, buf, 107, 108, buf, 404, false);
-        final int e33 = ExpansionArithmetic.expansionTimes(buf, 0, 1, buf, 100, 101, buf, 412, false);
-        final int e34 = ExpansionArithmetic.expansionTimes(buf, 97, 98, buf, 5, 6, buf, 414, false);
-        final int e35 = ExpansionArithmetic.expansionSum(buf, 412, e33, buf, 414, e34, buf, 416, false, true, false);
-        final int e36 = ExpansionArithmetic.expansionTimes(buf, 416, e35, buf, 31, 32, buf, 420, false);
-        final int e37 = ExpansionArithmetic.fastExpansionSum(buf, 404, e32, buf, 420, e36, buf, 428, false, true, false);
-        final int e38 = ExpansionArithmetic.expansionTimes(buf, 4, 5, buf, 100, 101, buf, 444, false);
-        final int e39 = ExpansionArithmetic.expansionTimes(buf, 97, 98, buf, 1, 2, buf, 446, false);
-        final int e40 = ExpansionArithmetic.expansionSum(buf, 444, e38, buf, 446, e39, buf, 448, false, true, false);
-        final int e41 = ExpansionArithmetic.expansionTimes(buf, 448, e40, buf, 64, 65, buf, 452, false);
-        final int e42 = ExpansionArithmetic.fastExpansionSum(buf, 428, e37, buf, 452, e41, buf, 460, false, false, true);
-        final int e43 = ExpansionArithmetic.expansionSquare(buf, 24, 25, buf, 484, false);
-        final int e44 = ExpansionArithmetic.expansionSquare(buf, 21, 22, buf, 486, false);
-        final int e45 = ExpansionArithmetic.expansionSum(buf, 484, e43, buf, 486, e44, buf, 488, false, false, false);
-        final int e46 = ExpansionArithmetic.expansionSquare(buf, 12, 13, buf, 492, false);
-        final int e47 = ExpansionArithmetic.expansionSum(buf, 488, e45, buf, 492, e46, buf, 494, false, false, false);
-        final int e48 = ExpansionArithmetic.expansionTimes(buf, 460, e42, buf, 494, e47, buf, 500, true);
-        final int e49 = ExpansionArithmetic.fastExpansionSum(buf, 116, e31, buf, 500, e48, buf, 788, false, true, true);
-        final int e50 = ExpansionArithmetic.expansionTimes(buf, 27, e13, buf, 107, 108, buf, 1364, false);
-        final int e51 = ExpansionArithmetic.expansionTimes(buf, 416, e35, buf, 12, 13, buf, 1372, false);
-        final int e52 = ExpansionArithmetic.fastExpansionSum(buf, 1364, e50, buf, 1372, e51, buf, 1380, false, true, false);
-        final int e53 = ExpansionArithmetic.expansionTimes(buf, 24, 25, buf, 100, 101, buf, 1396, false);
-        final int e54 = ExpansionArithmetic.expansionTimes(buf, 97, 98, buf, 21, 22, buf, 1398, false);
-        final int e55 = ExpansionArithmetic.expansionSum(buf, 1396, e53, buf, 1398, e54, buf, 1400, false, true, false);
-        final int e56 = ExpansionArithmetic.expansionTimes(buf, 1400, e55, buf, 64, 65, buf, 1404, false);
-        final int e57 = ExpansionArithmetic.fastExpansionSum(buf, 1380, e52, buf, 1404, e56, buf, 1412, false, false, true);
-        final int e58 = ExpansionArithmetic.expansionSquare(buf, 4, 5, buf, 1436, false);
-        final int e59 = ExpansionArithmetic.expansionSquare(buf, 1, 2, buf, 1438, false);
-        final int e60 = ExpansionArithmetic.expansionSum(buf, 1436, e58, buf, 1438, e59, buf, 1440, false, false, false);
-        final int e61 = ExpansionArithmetic.expansionSquare(buf, 31, 32, buf, 1444, false);
-        final int e62 = ExpansionArithmetic.expansionSum(buf, 1440, e60, buf, 1444, e61, buf, 1446, false, false, false);
-        final int e63 = ExpansionArithmetic.expansionTimes(buf, 1412, e57, buf, 1446, e62, buf, 1452, true);
-        final int e64 = ExpansionArithmetic.fastExpansionSum(buf, 788, e49, buf, 1452, e63, buf, 1740, false, false, true);
-        final int e65 = ExpansionArithmetic.expansionTimes(buf, 60, e19, buf, 107, 108, buf, 2604, false);
-        final int e66 = ExpansionArithmetic.expansionTimes(buf, 448, e40, buf, 12, 13, buf, 2612, false);
-        final int e67 = ExpansionArithmetic.fastExpansionSum(buf, 2604, e65, buf, 2612, e66, buf, 2620, false, true, false);
-        final int e68 = ExpansionArithmetic.expansionTimes(buf, 1400, e55, buf, 31, 32, buf, 2636, false);
-        final int e69 = ExpansionArithmetic.fastExpansionSum(buf, 2620, e67, buf, 2636, e68, buf, 2644, false, false, true);
-        final int e70 = ExpansionArithmetic.expansionSquare(buf, 0, 1, buf, 2668, false);
-        final int e71 = ExpansionArithmetic.expansionSquare(buf, 5, 6, buf, 2670, false);
-        final int e72 = ExpansionArithmetic.expansionSum(buf, 2668, e70, buf, 2670, e71, buf, 2672, false, false, false);
-        final int e73 = ExpansionArithmetic.expansionSquare(buf, 64, 65, buf, 2676, false);
-        final int e74 = ExpansionArithmetic.expansionSum(buf, 2672, e72, buf, 2676, e73, buf, 2678, false, false, false);
-        final int e75 = ExpansionArithmetic.expansionTimes(buf, 2644, e69, buf, 2678, e74, buf, 2684, true);
-        return ExpansionArithmetic.expansionSumSign(buf, 1740, e64, buf, 2684, e75, true);
+        final double[] buf = new double[2960];
+        final int e2 = ExpansionArithmetic.twoProduct(d0, d1, buf, 0, false);
+        final int e5 = ExpansionArithmetic.twoProduct(d3, d4, buf, 2, false);
+        final int e6 = ExpansionArithmetic.expansionSum(buf, 0, e2, buf, 2, e5, buf, 4, false, true, false);
+        final int e8 = ExpansionArithmetic.scaleExpansion(buf, 4, e6, d7, buf, 8, false);
+        final int e10 = ExpansionArithmetic.twoProduct(d0, d9, buf, 16, false);
+        final int e12 = ExpansionArithmetic.twoProduct(d11, d4, buf, 18, false);
+        final int e13 = ExpansionArithmetic.expansionSum(buf, 16, e10, buf, 18, e12, buf, 20, false, true, false);
+        final int e15 = ExpansionArithmetic.scaleExpansion(buf, 20, e13, d14, buf, 24, false);
+        final int e16 = ExpansionArithmetic.fastExpansionSum(buf, 8, e8, buf, 24, e15, buf, 32, false, true, false);
+        final int e17 = ExpansionArithmetic.twoProduct(d3, d9, buf, 48, false);
+        final int e18 = ExpansionArithmetic.twoProduct(d11, d1, buf, 50, false);
+        final int e19 = ExpansionArithmetic.expansionSum(buf, 48, e17, buf, 50, e18, buf, 52, false, true, false);
+        final int e21 = ExpansionArithmetic.scaleExpansion(buf, 52, e19, d20, buf, 56, false);
+        final int e22 = ExpansionArithmetic.fastExpansionSum(buf, 32, e16, buf, 56, e21, buf, 64, false, false, true);
+        final int e24 = ExpansionArithmetic.twoProduct(d23, d23, buf, 88, false);
+        final int e26 = ExpansionArithmetic.twoProduct(d25, d25, buf, 90, false);
+        final int e27 = ExpansionArithmetic.expansionSum(buf, 88, e24, buf, 90, e26, buf, 92, false, false, false);
+        final int e29 = ExpansionArithmetic.twoProduct(d28, d28, buf, 96, false);
+        final int e30 = ExpansionArithmetic.expansionSum(buf, 92, e27, buf, 96, e29, buf, 98, false, false, false);
+        final int e31 = ExpansionArithmetic.expansionTimes(buf, 64, e22, buf, 98, e30, buf, 104, true);
+        final int e32 = ExpansionArithmetic.scaleExpansion(buf, 4, e6, d28, buf, 392, false);
+        final int e33 = ExpansionArithmetic.twoProduct(d0, d25, buf, 400, false);
+        final int e34 = ExpansionArithmetic.twoProduct(d23, d4, buf, 402, false);
+        final int e35 = ExpansionArithmetic.expansionSum(buf, 400, e33, buf, 402, e34, buf, 404, false, true, false);
+        final int e36 = ExpansionArithmetic.scaleExpansion(buf, 404, e35, d14, buf, 408, false);
+        final int e37 = ExpansionArithmetic.fastExpansionSum(buf, 392, e32, buf, 408, e36, buf, 416, false, true, false);
+        final int e38 = ExpansionArithmetic.twoProduct(d3, d25, buf, 432, false);
+        final int e39 = ExpansionArithmetic.twoProduct(d23, d1, buf, 434, false);
+        final int e40 = ExpansionArithmetic.expansionSum(buf, 432, e38, buf, 434, e39, buf, 436, false, true, false);
+        final int e41 = ExpansionArithmetic.scaleExpansion(buf, 436, e40, d20, buf, 440, false);
+        final int e42 = ExpansionArithmetic.fastExpansionSum(buf, 416, e37, buf, 440, e41, buf, 448, false, false, true);
+        final int e43 = ExpansionArithmetic.twoProduct(d11, d11, buf, 472, false);
+        final int e44 = ExpansionArithmetic.twoProduct(d9, d9, buf, 474, false);
+        final int e45 = ExpansionArithmetic.expansionSum(buf, 472, e43, buf, 474, e44, buf, 476, false, false, false);
+        final int e46 = ExpansionArithmetic.twoProduct(d7, d7, buf, 480, false);
+        final int e47 = ExpansionArithmetic.expansionSum(buf, 476, e45, buf, 480, e46, buf, 482, false, false, false);
+        final int e48 = ExpansionArithmetic.expansionTimes(buf, 448, e42, buf, 482, e47, buf, 488, true);
+        final int e49 = ExpansionArithmetic.fastExpansionSum(buf, 104, e31, buf, 488, e48, buf, 776, false, true, true);
+        final int e50 = ExpansionArithmetic.scaleExpansion(buf, 20, e13, d28, buf, 1352, false);
+        final int e51 = ExpansionArithmetic.scaleExpansion(buf, 404, e35, d7, buf, 1360, false);
+        final int e52 = ExpansionArithmetic.fastExpansionSum(buf, 1352, e50, buf, 1360, e51, buf, 1368, false, true, false);
+        final int e53 = ExpansionArithmetic.twoProduct(d11, d25, buf, 1384, false);
+        final int e54 = ExpansionArithmetic.twoProduct(d23, d9, buf, 1386, false);
+        final int e55 = ExpansionArithmetic.expansionSum(buf, 1384, e53, buf, 1386, e54, buf, 1388, false, true, false);
+        final int e56 = ExpansionArithmetic.scaleExpansion(buf, 1388, e55, d20, buf, 1392, false);
+        final int e57 = ExpansionArithmetic.fastExpansionSum(buf, 1368, e52, buf, 1392, e56, buf, 1400, false, false, true);
+        final int e58 = ExpansionArithmetic.twoProduct(d3, d3, buf, 1424, false);
+        final int e59 = ExpansionArithmetic.twoProduct(d1, d1, buf, 1426, false);
+        final int e60 = ExpansionArithmetic.expansionSum(buf, 1424, e58, buf, 1426, e59, buf, 1428, false, false, false);
+        final int e61 = ExpansionArithmetic.twoProduct(d14, d14, buf, 1432, false);
+        final int e62 = ExpansionArithmetic.expansionSum(buf, 1428, e60, buf, 1432, e61, buf, 1434, false, false, false);
+        final int e63 = ExpansionArithmetic.expansionTimes(buf, 1400, e57, buf, 1434, e62, buf, 1440, true);
+        final int e64 = ExpansionArithmetic.fastExpansionSum(buf, 776, e49, buf, 1440, e63, buf, 1728, false, false, true);
+        final int e65 = ExpansionArithmetic.scaleExpansion(buf, 52, e19, d28, buf, 2592, false);
+        final int e66 = ExpansionArithmetic.scaleExpansion(buf, 436, e40, d7, buf, 2600, false);
+        final int e67 = ExpansionArithmetic.fastExpansionSum(buf, 2592, e65, buf, 2600, e66, buf, 2608, false, true, false);
+        final int e68 = ExpansionArithmetic.scaleExpansion(buf, 1388, e55, d14, buf, 2624, false);
+        final int e69 = ExpansionArithmetic.fastExpansionSum(buf, 2608, e67, buf, 2624, e68, buf, 2632, false, false, true);
+        final int e70 = ExpansionArithmetic.twoProduct(d0, d0, buf, 2656, false);
+        final int e71 = ExpansionArithmetic.twoProduct(d4, d4, buf, 2658, false);
+        final int e72 = ExpansionArithmetic.expansionSum(buf, 2656, e70, buf, 2658, e71, buf, 2660, false, false, false);
+        final int e73 = ExpansionArithmetic.twoProduct(d20, d20, buf, 2664, false);
+        final int e74 = ExpansionArithmetic.expansionSum(buf, 2660, e72, buf, 2664, e73, buf, 2666, false, false, false);
+        final int e75 = ExpansionArithmetic.expansionTimes(buf, 2632, e69, buf, 2666, e74, buf, 2672, true);
+        return ExpansionArithmetic.expansionSumSign(buf, 1728, e64, buf, 2672, e75, true);
     }
 
     static int insphereStageD(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, double ex, double ey, double ez) {

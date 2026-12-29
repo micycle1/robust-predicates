@@ -21,6 +21,8 @@ public final class ExpansionPlanner {
         ExpansionSizes sizes = new ExpansionSizes(stageB);
         List<Instruction> instructions = new ArrayList<>();
         Map<Expression, Operand> operands = new IdentityHashMap<>();
+        boolean pair = stageB && (root.op() == Op.SUM || root.op() == Op.DIFFERENCE)
+                && scalarProduct(root.left(), sizes) && scalarProduct(root.right(), sizes);
         int offset = 0;
         for (Expression node : EvaluationPlan.of(root).nodes()) {
             operands.put(node, new Operand(node, node.isLeaf() ? -1 : instructions.size()));
@@ -28,8 +30,12 @@ public final class ExpansionPlanner {
             Operand left = operands.get(node.left()), right = operands.get(node.right());
             boolean sign = node == root && (node.op() == Op.SUM || node.op() == Op.DIFFERENCE);
             Kernel kernel = select(node, stageB, sign, sizes);
-            boolean swap = node.left().isLeaf() && !node.right().isLeaf();
-            int capacity = sign ? 0 : sizes.sizeOf(node);
+            // A two-product sign consumes the four factors directly, including
+            // the case where both products refer to the same DAG node.
+            if (pair && node == root) kernel = Kernel.PRODUCT_PAIR_SIGN;
+            else if (pair && node.op() == Op.PRODUCT) kernel = Kernel.PRODUCT_FACTORS;
+            boolean swap = sizes.sizeOf(node.left()) == 1 && sizes.sizeOf(node.right()) != 1;
+            int capacity = sign || pair || kernel == Kernel.CHECK_DIFF ? 0 : sizes.sizeOf(node);
             instructions.add(new Instruction(node, kernel, swap ? right : left, swap ? left : right,
                     offset, capacity));
             offset = Math.addExact(offset, capacity);
@@ -37,17 +43,25 @@ public final class ExpansionPlanner {
         return new ExpansionProgram(instructions, offset, stageB);
     }
 
+    private static boolean scalarProduct(Expression e, ExpansionSizes sizes) {
+        return e.op() == Op.PRODUCT && sizes.sizeOf(e.left()) == 1 && sizes.sizeOf(e.right()) == 1;
+    }
+
     private static Kernel select(Expression node, boolean stageB, boolean sign, ExpansionSizes sizes) {
         Expression left = node.left(), right = node.right();
-        boolean scalarPair = left.isLeaf() && right.isLeaf();
-        boolean mixed = left.isLeaf() != right.isLeaf();
+        if (node.op() != Op.SUM && node.op() != Op.DIFFERENCE && node.op() != Op.PRODUCT) {
+            throw new IllegalArgumentException("unsupported expansion operator " + node.op());
+        }
+        int l = sizes.sizeOf(left), r = sizes.sizeOf(right);
+        boolean scalarPair = l == 1 && r == 1;
+        boolean mixed = (l == 1) != (r == 1);
         return switch (node.op()) {
             case SUM, DIFFERENCE -> {
-                if (stageB && scalarPair && node.op() == Op.DIFFERENCE) yield Kernel.CHECK_DIFF;
+                if (stageB && left.isLeaf() && right.isLeaf() && node.op() == Op.DIFFERENCE) yield Kernel.CHECK_DIFF;
                 if (sign) yield scalarPair ? Kernel.SCALAR_SIGN : mixed ? Kernel.GROW_SIGN : Kernel.SUM_SIGN;
                 if (scalarPair) yield node.op() == Op.SUM ? Kernel.TWO_SUM : Kernel.TWO_DIFF;
                 if (mixed) yield Kernel.GROW;
-                yield sizes.sizeOf(left) > 2 && sizes.sizeOf(right) > 2 ? Kernel.FAST_SUM : Kernel.SUM;
+                yield l > 2 && r > 2 ? Kernel.FAST_SUM : Kernel.SUM;
             }
             case PRODUCT -> {
                 if (scalarPair) yield Kernel.TWO_PRODUCT;
