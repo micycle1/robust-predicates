@@ -155,7 +155,10 @@ public final class ExpansionArithmetic {
     /**
      * Shewchuk EXPANSION-SUM (O(m*n) repeated grow), used when at least one
      * operand has static length {@code <= 2}. {@code negF} subtracts {@code f}.
-     * Output region must be disjoint from both inputs.
+     * The output may start at eBegin in the same array. If f also shares
+     * the output, fBegin must be at least hBegin + (eEnd - eBegin).
+     * Each grow reads one f component before extending the result by at most one.
+     * Otherwise use disjoint slices.
      *
      * @return the new end index in {@code h}
      */
@@ -303,18 +306,19 @@ public final class ExpansionArithmetic {
             // Input was zero-eliminated down to a single component.
             return twoProduct(e[eBegin], e[eBegin], h, hBegin, ze);
         }
-        double[] cache = new double[5];
-        cache[2] = e[eBegin] * e[eBegin];
-        int hIt = hBegin;
-        hIt = insert(h, hIt, twoProductTail(e[eBegin], e[eBegin], cache[2]), ze);
-        double twiceLow = 2.0 * e[eBegin];
-        cache[1] = e[eBegin + 1] * twiceLow;
-        cache[0] = twoProductTail(e[eBegin + 1], twiceLow, cache[1]);
-        growExpansion(cache, 0, 2, cache[2], cache, 2, false, false, false);
-        hIt = insert(h, hIt, cache[2], ze);
-        cache[1] = e[eBegin + 1] * e[eBegin + 1];
-        cache[0] = twoProductTail(e[eBegin + 1], e[eBegin + 1], cache[1]);
-        return expansionSum(cache, 0, 2, cache, 3, 5, h, hIt, false, false, ze);
+        double low = e[eBegin], high = e[eBegin + 1];
+        double lowSquare = low * low;
+        int start = insert(h, hBegin, twoProductTail(low, low, lowSquare), ze);
+
+        // Use the remaining five output slots for the cross product and
+        // its three-component sum with the rounded low square.
+        twoProduct(high, 2.0 * low, h, start, false);
+        growExpansion(h, start, start + 2, lowSquare, h, start + 2, false, false, false);
+        int next = insert(h, start, h[start + 2], ze);
+        // The high square ends at or before start + 3, where the last
+        // two components of the preceding grow still reside.
+        twoProduct(high, high, h, next, false);
+        return expansionSum(h, next, next + 2, h, start + 3, start + 5, h, next, false, false, ze);
     }
 
     /**
@@ -401,17 +405,39 @@ public final class ExpansionArithmetic {
 
     private static int mergeProducts(double[] h, int hBegin, int h1End,
                                      int hMid, int h2End, boolean ze) {
-        // Merge the two adjacent sub-products; the inputs are copied out first
-        // because fastExpansionSum requires a disjoint output region.
-        double[] tmpE = Arrays.copyOfRange(h, hBegin, h1End);
-        double[] tmpF = Arrays.copyOfRange(h, hMid, h2End);
-        return fastExpansionSum(tmpE, 0, tmpE.length, tmpF, 0, tmpF.length,
+        // Leave the right product in place. After reading i left and j right
+        // components, the merge has emitted at most i+j components. Since
+        // i <= hMid-hBegin, writes cannot overtake the unread right input.
+        double[] left = Arrays.copyOfRange(h, hBegin, h1End);
+        return fastExpansionSum(left, 0, left.length, h, hMid, h2End,
                 h, hBegin, false, false, ze);
     }
 
     // ------------------------------------------------------------------
     // Sign extraction
     // ------------------------------------------------------------------
+
+    /**
+     * Sign of a*b +/- c*d after Stage B certified all scalar operands.
+     * Rounding is monotone, so only equal rounded products require residuals.
+     * Return SIGN_UNCERTAIN when the tied products may have lost residual bits.
+     */
+    public static int productPairSign(double a, double b, double c, double d, boolean subtract) {
+        double p = a * b;
+        double other = subtract ? c : -c;
+        double q = other * d;
+        if (p > q) return 1;
+        if (p < q) return -1;
+        if (p == 0 && (a == 0 || b == 0) && (c == 0 || d == 0)) return 0;
+        // A product has at most 106 significant bits. Even one binade
+        // below 2^-968 its lowest bit is at least 2^(-969-105) = 2^-1074.
+        if (!Double.isFinite(p) || !Double.isFinite(q) || Math.abs(p) < 0x1p-968) {
+            return RobustPredicates.SIGN_UNCERTAIN;
+        }
+        double pt = twoProductTail(a, b, p);
+        double qt = twoProductTail(other, d, q);
+        return pt > qt ? 1 : pt < qt ? -1 : 0;
+    }
 
     /**
      * Sign of e +/- f without writing the merged expansion. As in

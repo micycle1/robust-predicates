@@ -111,9 +111,8 @@ This matters for reading the numbers, because a flat cost across the two
 distributions means *no* fast path, and a large easy-vs-hard gap means there
 *is* one.
 
-- **This library — adaptive & exact.** Fast `double` filter (stage A), then
-  exact expansion-arithmetic stages (B, D) only when the filter can't certify
-  the sign.
+- **This library — adaptive & exact.** A fast `double` filter (stage A)
+  and a structural zero-filter precede the expansion stages (B, D).
 - **ProGAL — adaptive & exact.** Shewchuk's original algorithm: every predicate
   computes a `double` estimate with a derived error bound and escalates to
   progressively more exact expansion terms only when needed — the same staged
@@ -136,11 +135,89 @@ Two consequences for the **incircle** row specifically:
    even on degenerate inputs — there, JTS's flat ~106-bit DD happens to be
    slightly *cheaper* than a full arbitrary-precision expansion. The
    ProGAL comparison, by contrast, is adaptive-vs-adaptive (apples to apples).
-2. *Robustness.* This library and ProGAL are **exact** — an arbitrary-precision
-   fallback guarantees the correct sign. JTS double-double is fixed ~106-bit
-   precision: far more robust than plain `double`, but *not* provably exact at
-   extreme degeneracies. So the incircle numbers are not comparing identical
-   guarantees, only identical answers on these particular inputs.
+2. *Robustness.* The expansion stages in this library require intermediates
+   within the [supported arithmetic range](../README.md#supported-arithmetic-range).
+   JTS double-double uses fixed precision. Agreement on these inputs alone
+   cannot establish correctness across all degeneracies.
 
 Reproduce with `mvn -Pbench -pl predicates test-compile exec:exec`; raw data in
 `target/jmh-result.json`, console log in `target/jmh-console.txt`.
+
+## Generated filter stages
+
+Run `mvn -Pbench -pl predicates test-compile exec:exec -Dbench.regex=FilterStageBenchmark`
+for the orientation driver and its stages, `diametralCircle2d` Stage B,
+and `insphere` stages B and D. Use JMH
+`-prof gc` for bytes per operation. The seeded workloads cover mixed signs,
+integer grids, duplicate points, exact collinearity, one-ULP perturbations,
+large offsets and inexact differences. The last workload forces Stage B to
+reject immediately. Individual stage measurements bypass earlier stages.
+
+### Filter changes through `7941702` on Windows, Temurin 19.0.1
+
+These focused JMH 1.37 runs use a 512 MiB maximum heap. They are separate
+from the cross-library results above.
+
+| Workload | Before (B/op) | After (B/op) |
+| --- | ---: | ---: |
+| `insphereStageB`, inexact first difference | 23,792 | ≈0 |
+| `adaptive`, duplicate first and third points | 80 | ≈0 |
+
+Allocation measurements used `-prof gc -f 1 -wi 3 -i 4 -w 250ms -r 250ms`.
+The first row compares the same workload immediately before and after
+delaying Stage B allocation. The second compares the original driver at
+`d869e78` with the complete updated driver. The zero-filter handles those
+duplicates before expansion arithmetic runs. For comparison, the inexact
+orientation workload still reaches Stage D and allocated 400 B/op in both
+runs.
+
+For the uniform `orient2d` driver, three variants shared the same protected
+bounds and zero-filter. With `-f 2 -wi 3 -i 5 -w 400ms -r 400ms` the two
+comparisons took 9.50 ± 1.98 ns/op, a single comparison with `Math.copySign`
+took 8.90 ± 2.59 ns/op, and moving the latter into the driver with a separate
+fallback took 8.08 ± 1.90 ns/op. The JMH confidence intervals overlap.
+The generator keeps the simpler single comparison and a separately testable
+Stage A method. These timings do not establish a throughput improvement.
+
+### Exact stages on Windows, Temurin 19.0.1
+
+The before and after columns compare `7941702` with `e513b19` using the
+same `FilterStageBenchmark` harness from `79f13e1`. The seeded `collinear`
+workload uses (0, 0), (x, x) and (2x, 2x) with integer x from 1 to 1023.
+The orientation driver reaches Stage B through cancellation. The diametral
+and sphere benchmarks use the same six coordinates as inputs to individual
+stages. The sphere benchmark fixes its first three points to the coordinate
+unit vectors. It does not measure the frequency of Stage D in real data.
+
+| Method | Before (B/op) | After (B/op) | Reduction |
+| --- | ---: | ---: | ---: |
+| `orient2d` driver | 80 | ≈0 | ≈100% |
+| `orient2d` Stage B | 80 | ≈0 | ≈100% |
+| `diametralCircle2d` Stage B | 80 | ≈0 | ≈100% |
+| `orient2d` Stage D | 400 | 272 | 32.0% |
+| `insphere` Stage B | 23,792 | 16,880 | 29.1% |
+| `insphere` Stage D | 519,056 | 393,584 | 24.2% |
+
+JMH 1.37 measured total allocation, including temporary arrays and array
+headers, with a 512 MiB maximum heap. Run the following selector and
+arguments with `org.openjdk.jmh.Main` on the predicates test classpath.
+
+```sh
+'FilterStageBenchmark.(adaptive|stageB|stageD|diametralStageB|insphereStageB|insphereStageD)$' \
+  -p dist=collinear -prof gc -f 1 -wi 3 -i 5 -w 300ms -r 300ms -jvmArgs '-Xmx512m'
+```
+
+The short runs showed substantial timing variation. A follow-up isolated
+Stage D with two forks, five warmup and six measurement iterations per fork,
+500 ms each, and a fixed 512 MiB heap.
+
+| Stage D | Before (ns/op) | After (ns/op) |
+| --- | ---: | ---: |
+| `orient2d` | 207.97 ± 64.44 | 276.19 ± 58.61 |
+| `insphere` | 44,929 ± 30,353 | 23,153 ± 3,636 |
+
+The follow-up reproduced the allocation figures. The average time increased
+for `orient2d` and decreased for `insphere`. The JMH confidence intervals
+overlap in both comparisons, so the timing impact remains uncertain.
+These are direct Stage D calls. The complete orientation driver resolves
+these same inputs at Stage B.

@@ -81,14 +81,8 @@ public final class StaticFilter implements Stage {
     @Override
     public int apply(double[] args) {
         double det = ApproximateEvaluator.evaluateRoot(detPlan, 0, args);
-        if (det > errorBound) {
-            return 1;
-        }
-        if (det < -errorBound) {
-            return -1;
-        }
-        if (errorBound == 0 && det == 0) {
-            return 0;
+        if (Math.abs(det) > errorBound) {
+            return (int) Math.copySign(1.0, det);
         }
         return Sign.UNCERTAIN;
     }

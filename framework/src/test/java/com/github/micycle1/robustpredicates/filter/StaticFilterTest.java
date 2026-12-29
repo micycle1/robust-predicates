@@ -1,5 +1,8 @@
 package com.github.micycle1.robustpredicates.filter;
 
+import com.github.micycle1.robustpredicates.eval.ApproximateEvaluator;
+import com.github.micycle1.robustpredicates.expr.EvaluationPlan;
+import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.reference.BigDecimalReference;
 import com.github.micycle1.robustpredicates.reference.InputGenerators;
@@ -13,6 +16,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaticFilterTest {
+
+    @Test
+    void squareAndAbsoluteMinimaIncludeZeroWhenInsideTheInterval() {
+        Expression x = Expression.arg(1);
+        for (Expression term : List.of(Expression.abs(x), Expression.product(x, x))) {
+            // Over [-3,3], max |10 - term| exposes the lower endpoint of term.
+            Expression error = Expression.abs(Expression.diff(Expression.constant(10), term));
+            var plan = EvaluationPlan.of(new IntervalTransformer(1).transform(error));
+            for (double[] extrema : List.of(new double[]{3, -2}, new double[]{3, 0}, new double[]{0, -3})) {
+                assertEquals(10, ApproximateEvaluator.evaluateRoot(plan, 0, extrema));
+            }
+            for (double[] extrema : List.of(new double[]{3, 2}, new double[]{-2, -3})) {
+                assertEquals(term == Expression.abs(x) ? 8 : 6, ApproximateEvaluator.evaluateRoot(plan, 0, extrema));
+            }
+        }
+    }
 
     @Test
     void defaultFilterIsAlwaysUncertain() {

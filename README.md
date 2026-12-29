@@ -6,7 +6,8 @@ A Java framework for generating **adaptive exact geometric predicates**.
 
 This project implements the approach described in [*Fast Floating-Point Filters for Robust Predicates*](https://doi.org/10.1007/s10543-023-00975-x): predicates are evaluated first with fast floating-point filters, then fall back to expansion arithmetic only when the sign cannot be certified.
 
-The generated predicates return the exact sign of their defining expression:
+For finite inputs within the [supported arithmetic range](#supported-arithmetic-range),
+the generated predicates return the exact sign of their defining expression:
 
 - `1` — positive
 - `0` — exactly zero
@@ -65,15 +66,24 @@ Each predicate is defined as an expression tree. From that expression, the frame
 1. **Floating-point filter**  
    Evaluates the expression in `double` arithmetic and compares the result with an automatically derived forward error bound. Most inputs are resolved here.
 
-2. **Exact-difference expansion stage**  
-   Handles cases where coordinate differences are exactly representable, using smaller expansions.
+2. **Zero-filter**
+   Checks input equalities that prove exact zero without expansion arithmetic.
 
-3. **Full expansion-arithmetic stage**  
+3. **Exact-difference expansion stage**
+   Checks coordinate differences for rounding. With exact differences,
+   `orient2d` and `diametralCircle2d` compare the two products directly,
+   using fused multiply-add residuals for ties when their range permits.
+   Other predicates can use shorter expansions.
+
+4. **Full expansion-arithmetic stage**
    Uses Shewchuk-style floating-point expansions to determine the exact sign.
 
-Only uncertain inputs proceed to the next stage. The final stage is exact and always returns `-1`, `0`, or `1`.
+Only uncertain inputs proceed to the next stage. Within the supported range, the final stage is exact and returns `-1`, `0`, or `1`.
 
-The generated implementation is straight-line Java code with its derived error-bound constants embedded directly in the source.
+The generated implementation is straight-line Java with embedded error-bound
+constants. The interpreter and generator share an expansion plan. It selects
+arithmetic routines and assigns each intermediate a buffer slice that can be
+reused after the final operation that reads it.
 
 ## Benchmarks
 
@@ -159,9 +169,18 @@ This repository is published on [JitPack](https://jitpack.io/#micycle1/Fast-Floa
 </dependency>
 ```
 
-## Notes
+## Supported arithmetic range
 
-- All arithmetic uses `double`.
-- `Math.fma` is used to compute exact product tails where available.
-- Exact fallback stages assume intermediate products do not overflow or underflow, matching the domain restrictions of Shewchuk-style expansion predicates.
-- The stage-A floating-point filter includes underflow protection and remains sound outside that narrower exact-expansion domain.
+Use finite coordinates. Stage A protects its sign comparison against
+underflow and can defer to expansion arithmetic. For stages B and D, all
+intermediates must stay finite, and products and their rounding residuals
+must be representable without loss to underflow. The driver does not detect
+violations of these conditions.
+
+For example, with `m = Double.MIN_NORMAL`, the exact determinant of
+`orient2d(0, 0, m, 0, 0, m)` is positive, but `m * m` is smaller than
+the smallest positive binary64 value. Stage A defers and the expansion
+fallback cannot recover that sign.
+
+Runtime arithmetic uses `double` and `Math.fma` for product tails. The
+framework derives filter coefficients with exact arithmetic during generation.

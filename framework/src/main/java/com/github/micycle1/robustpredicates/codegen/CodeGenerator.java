@@ -1,27 +1,31 @@
 package com.github.micycle1.robustpredicates.codegen;
 
 import com.github.micycle1.robustpredicates.errorbound.ErrorBoundDeriver;
-import com.github.micycle1.robustpredicates.expansion.ExpansionEvaluator;
+import com.github.micycle1.robustpredicates.expansion.ExpansionPlanner;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Instruction;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Kernel;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Operand;
 import com.github.micycle1.robustpredicates.expr.EvaluationPlan;
 import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Expressions;
 import com.github.micycle1.robustpredicates.expr.Op;
 import com.github.micycle1.robustpredicates.expr.PredicateSpec;
+import com.github.micycle1.robustpredicates.filter.ZeroFilter;
 
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Emits flat, adaptive robust predicate routines as Java source.
  *
- * <p>For every {@link PredicateSpec} three straight-line stage methods are
+ * <p>For every {@link PredicateSpec} four stage methods are
  * generated from the same construction-time plans that the interpreted stages
  * use, so generated and interpreted results agree bit for bit:
  * <ul>
  *   <li><b>stage A</b> — the semi-static filter: one local per plan slot,
  *       derived error-bound constants baked in as hex double literals, fully
  *       self-contained;</li>
+ *   <li>a structural zero-filter for degenerate inputs,</li>
  *   <li><b>stage B</b> — exact-difference tail checks with early
  *       {@code SIGN_UNCERTAIN} returns, then reduced-size expansion evaluation
  *       via {@code ExpansionArithmetic};</li>
@@ -54,12 +58,12 @@ public final class CodeGenerator {
         sb.append("package ").append(packageName).append(";\n\n");
         sb.append("/**\n");
         sb.append(" * Adaptive exact geometric predicates: each public method runs a fast\n");
-        sb.append(" * floating-point filter with a derived error bound (stage A), an\n");
+        sb.append(" * floating-point filter with a derived error bound (stage A), a zero-filter, an\n");
         sb.append(" * exact-difference expansion stage (stage B) and an exact\n");
-        sb.append(" * expansion-arithmetic fallback (stage D), so the returned sign is always\n");
-        sb.append(" * the exact sign of the predicate, provided no intermediate product over-\n");
-        sb.append(" * or underflows (the same domain restriction as Shewchuk's original\n");
-        sb.append(" * routines).\n");
+        sb.append(" * expansion-arithmetic fallback (stage D). Inputs must be finite.\n");
+        sb.append(" * The sign is exact provided expansion intermediates stay finite and\n");
+        sb.append(" * products and their residuals do not lose information to underflow.\n");
+        sb.append(" * Stage A underflow protection does not extend the range of stages B and D.\n");
         sb.append(" *\n");
         sb.append(" * <p>The documented 2D conventions assume the usual mathematical\n");
         sb.append(" * orientation with the y axis pointing up; with a downward y axis (screen\n");
@@ -73,6 +77,7 @@ public final class CodeGenerator {
         for (PredicateSpec spec : specs) {
             emitDriver(sb, spec);
             emitStageA(sb, spec);
+            emitZeroFilter(sb, spec);
             emitExpansionStage(sb, spec, true);
             emitExpansionStage(sb, spec, false);
         }
@@ -95,6 +100,8 @@ public final class CodeGenerator {
         sb.append("        int s = ").append(spec.name()).append("StageA(").append(args)
                 .append(");\n");
         sb.append("        if (s != SIGN_UNCERTAIN) {\n            return s;\n        }\n");
+        sb.append("        if (").append(spec.name()).append("Zero(").append(args)
+                .append(")) {\n            return 0;\n        }\n");
         sb.append("        s = ").append(spec.name()).append("StageB(").append(args)
                 .append(");\n");
         sb.append("        if (s != SIGN_UNCERTAIN) {\n            return s;\n        }\n");
@@ -104,8 +111,40 @@ public final class CodeGenerator {
     }
 
     // ------------------------------------------------------------------
-    // Stage A
+    // Zero-filter and Stage A
     // ------------------------------------------------------------------
+
+    private static void emitZeroFilter(StringBuilder sb, PredicateSpec spec) {
+        String params = String.join(", ", spec.params().stream().map(p -> "double " + p).toList());
+        sb.append("\n    static boolean ").append(spec.name()).append("Zero(").append(params).append(") {\n");
+        // Bind each test once so shared minors do not expand into repeated source.
+        String result = ZeroFilter.derive(spec.expression(), new ZeroFilter.Rules<String>() {
+            private int next;
+
+            private String bind(String test) {
+                String name;
+                do {
+                    name = "z" + next++;
+                } while (spec.params().contains(name));
+                sb.append("        final boolean ").append(name).append(" = ").append(test).append(";\n");
+                return name;
+            }
+
+            public String equal(Expression left, Expression right, boolean negateRight) {
+                String rhs = leafRef(right, spec);
+                return bind(leafRef(left, spec) + " == " + (negateRight ? "-(" + rhs + ")" : rhs));
+            }
+
+            public String both(String left, String right) {
+                return bind(left + " && " + right);
+            }
+
+            public String either(String left, String right) {
+                return bind(left + " || " + right);
+            }
+        });
+        sb.append("        return ").append(result).append(";\n    }\n");
+    }
 
     private static void emitStageA(StringBuilder sb, PredicateSpec spec) {
         Expression det = spec.expression();
@@ -127,12 +166,9 @@ public final class CodeGenerator {
         }
         String detRef = "v" + plan.rootSlot(0);
         String errRef = "v" + plan.rootSlot(1);
-        sb.append("        if (").append(detRef).append(" > ").append(errRef)
-                .append(") {\n            return 1;\n        }\n");
-        sb.append("        if (").append(detRef).append(" < -").append(errRef)
-                .append(") {\n            return -1;\n        }\n");
-        sb.append("        if (").append(errRef).append(" == 0.0 && ").append(detRef)
-                .append(" == 0.0) {\n            return 0;\n        }\n");
+        sb.append("        if (Math.abs(").append(detRef).append(") > ").append(errRef)
+                .append(") {\n            return (int) Math.copySign(1.0, ").append(detRef)
+                .append(");\n        }\n");
         sb.append("        return SIGN_UNCERTAIN;\n");
         sb.append("    }\n");
     }
@@ -172,26 +208,20 @@ public final class CodeGenerator {
 
     private static void emitExpansionStage(StringBuilder sb, PredicateSpec spec,
                                            boolean stageB) {
-        ExpansionEvaluator.Plan plan =
-                new ExpansionEvaluator(spec.expression(), stageB).plan();
-        Map<Expression, Integer> index = new IdentityHashMap<>();
-        for (int i = 0; i < plan.evals().size(); i++) {
-            index.put(plan.evals().get(i), i);
-        }
+        ExpansionProgram program = ExpansionPlanner.plan(spec.expression(), stageB);
+        List<Instruction> steps = program.instructions();
+        int root = steps.size() - 1;
         String params = String.join(", ",
                 spec.params().stream().map(p -> "double " + p).toList());
         sb.append('\n');
         sb.append("    static int ").append(spec.name()).append(stageB ? "StageB(" : "StageD(")
                 .append(params).append(") {\n");
-        sb.append("        final double[] buf = new double[").append(plan.totalSize())
-                .append("];\n");
-
         if (stageB) {
-            for (int i = 0; i < plan.evals().size(); i++) {
-                if (!plan.leafDiff()[i]) {
+            for (int i = 0; i < steps.size(); i++) {
+                if (steps.get(i).kernel() != Kernel.CHECK_DIFF) {
                     continue;
                 }
-                Expression node = plan.evals().get(i);
+                Expression node = steps.get(i).node();
                 String l = leafRef(node.left(), spec);
                 String r = leafRef(node.right(), spec);
                 sb.append("        final double d").append(i).append(" = ").append(l)
@@ -199,125 +229,66 @@ public final class CodeGenerator {
                 sb.append("        if (ExpansionArithmetic.twoDiffTail(").append(l)
                         .append(", ").append(r).append(", d").append(i)
                         .append(") != 0.0) {\n            return SIGN_UNCERTAIN;\n        }\n");
-                if (i == plan.rootIndex()) {
+                if (i == root) {
                     sb.append("        return (int) Math.signum(d").append(i).append(");\n    }\n");
                     return;
                 }
-                sb.append("        buf[").append(plan.starts()[i]).append("] = d").append(i)
-                        .append(";\n");
             }
         }
 
-        for (int i = 0; i < plan.evals().size(); i++) {
-            if (stageB && plan.leafDiff()[i]) {
-                continue;
-            }
-            Expression node = plan.evals().get(i);
-            if (i == plan.rootIndex() && plan.sizes()[i] == 0) {
-                sb.append("        return ").append(sumSignCall(node, plan, index, spec, stageB))
-                        .append(";\n    }\n");
+        if (program.scratchSize() > 0) {
+            sb.append("        final double[] buf = new double[").append(program.scratchSize()).append("];\n");
+        }
+
+        for (int i = 0; i < steps.size(); i++) {
+            Instruction step = steps.get(i);
+            if (step.kernel() == Kernel.CHECK_DIFF || step.kernel() == Kernel.PRODUCT_FACTORS) continue;
+            String call = expansionCall(step, steps, spec);
+            if (i == root && step.capacity() == 0) {
+                sb.append("        return ").append(call).append(";\n    }\n");
                 return;
             }
-            sb.append("        final int e").append(i).append(" = ")
-                    .append(expansionCall(node, i, plan, index, spec, stageB))
-                    .append(";\n");
+            sb.append("        final int e").append(i).append(" = ").append(call).append(";\n");
         }
         sb.append("        return ExpansionArithmetic.signOf(buf, ")
-                .append(plan.starts()[plan.rootIndex()]).append(", e")
-                .append(plan.rootIndex()).append(");\n");
-        sb.append("    }\n");
+                .append(steps.get(root).start()).append(", e").append(root).append(");\n    }\n");
     }
 
-    private static String sumSignCall(Expression node, ExpansionEvaluator.Plan plan,
-                                      Map<Expression, Integer> index, PredicateSpec spec, boolean stageB) {
-        Expression left = node.left(), right = node.right();
-        boolean minus = node.op() == Op.DIFFERENCE;
-        if (left.isLeaf() && right.isLeaf()) {
-            return "(int) Math.signum(" + leafRef(left, spec) + (minus ? " - " : " + ")
-                    + leafRef(right, spec) + ")";
-        }
-        if (left.isLeaf() || right.isLeaf()) {
-            Expression expansion = left.isLeaf() ? right : left;
-            String scalar = leafRef(left.isLeaf() ? left : right, spec);
-            return (minus && left.isLeaf() ? "-" : "") + "ExpansionArithmetic.growExpansionSign("
-                    + range(expansion, plan, index, stageB) + ", " + (minus ? "-" : "") + scalar + ")";
-        }
-        return "ExpansionArithmetic.expansionSumSign(" + range(left, plan, index, stageB)
-                + ", " + range(right, plan, index, stageB) + ", " + minus + ")";
+    private static String expansionCall(Instruction step, List<Instruction> steps, PredicateSpec spec) {
+        String a = operand(step.first(), steps, spec);
+        String b = operand(step.second(), steps, spec);
+        String inputs = a + ", " + b;
+        String out = ", buf, " + step.start() + ", ";
+        boolean minus = step.subtract(), ze = step.zeroEliminate();
+        String arithmetic = "ExpansionArithmetic.";
+        return switch (step.kernel()) {
+            case TWO_SUM -> arithmetic + "twoSum(" + inputs + out + ze + ")";
+            case TWO_DIFF -> arithmetic + "twoDiff(" + inputs + out + ze + ")";
+            case TWO_PRODUCT -> arithmetic + "twoProduct(" + inputs + out + ze + ")";
+            case GROW -> arithmetic + "growExpansion(" + inputs + out + (minus && step.reversed())
+                    + ", " + (minus && !step.reversed()) + ", " + ze + ")";
+            case SCALE -> arithmetic + "scaleExpansion(" + inputs + out + ze + ")";
+            case SUM, FAST_SUM -> arithmetic + (step.kernel() == Kernel.SUM ? "expansionSum(" : "fastExpansionSum(")
+                    + inputs + out + "false, " + minus + ", " + ze + ")";
+            case SQUARE -> arithmetic + "expansionSquare(" + a + out + ze + ")";
+            case PRODUCT -> arithmetic + "expansionTimes(" + inputs + out + ze + ")";
+            case SCALAR_SIGN -> "(int) Math.signum(" + a + (minus ? " - " : " + ") + b + ")";
+            case GROW_SIGN -> (minus && step.reversed() ? "-" : "") + arithmetic + "growExpansionSign("
+                    + a + ", " + (minus ? "-(" + b + ")" : b) + ")";
+            case SUM_SIGN -> arithmetic + "expansionSumSign(" + inputs + ", " + minus + ")";
+            case PRODUCT_PAIR_SIGN -> arithmetic + "productPairSign(" + inputs + ", " + minus + ")";
+            case CHECK_DIFF, PRODUCT_FACTORS -> throw new IllegalStateException("inline operand");
+        };
     }
 
-    private static String expansionCall(Expression node, int i, ExpansionEvaluator.Plan plan,
-                                        Map<Expression, Integer> index, PredicateSpec spec,
-                                        boolean stageB) {
-        Expression left = node.left();
-        Expression right = node.right();
-        boolean leftLeaf = left.isLeaf();
-        boolean rightLeaf = right.isLeaf();
-        String start = String.valueOf(plan.starts()[i]);
-        String ze = String.valueOf(plan.ze()[i]);
-        switch (node.op()) {
-            case SUM, DIFFERENCE -> {
-                boolean minus = node.op() == Op.DIFFERENCE;
-                if (leftLeaf && rightLeaf) {
-                    return "ExpansionArithmetic." + (minus ? "twoDiff" : "twoSum") + "("
-                            + leafRef(left, spec) + ", " + leafRef(right, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (leftLeaf) {
-                    return "ExpansionArithmetic.growExpansion(" + range(right, plan, index, stageB)
-                            + ", " + leafRef(left, spec) + ", buf, " + start + ", " + minus
-                            + ", false, " + ze + ")";
-                }
-                if (rightLeaf) {
-                    return "ExpansionArithmetic.growExpansion(" + range(left, plan, index, stageB)
-                            + ", " + leafRef(right, spec) + ", buf, " + start + ", false, "
-                            + minus + ", " + ze + ")";
-                }
-                int li = index.get(left);
-                int ri = index.get(right);
-                boolean fast = plan.sizes()[li] > 2 && plan.sizes()[ri] > 2;
-                return "ExpansionArithmetic." + (fast ? "fastExpansionSum" : "expansionSum") + "("
-                        + range(left, plan, index, stageB) + ", "
-                        + range(right, plan, index, stageB)
-                        + ", buf, " + start + ", false, " + minus + ", " + ze + ")";
-            }
-            case PRODUCT -> {
-                if (leftLeaf && rightLeaf) {
-                    return "ExpansionArithmetic.twoProduct(" + leafRef(left, spec) + ", "
-                            + leafRef(right, spec) + ", buf, " + start + ", " + ze + ")";
-                }
-                if (leftLeaf) {
-                    return "ExpansionArithmetic.scaleExpansion("
-                            + range(right, plan, index, stageB) + ", " + leafRef(left, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (rightLeaf) {
-                    return "ExpansionArithmetic.scaleExpansion("
-                            + range(left, plan, index, stageB) + ", " + leafRef(right, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (left == right) {
-                    return "ExpansionArithmetic.expansionSquare(" + range(left, plan, index, stageB)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                return "ExpansionArithmetic.expansionTimes(" + range(left, plan, index, stageB)
-                        + ", " + range(right, plan, index, stageB) + ", buf, " + start + ", "
-                        + ze + ")";
-            }
-            default -> throw new IllegalArgumentException(
-                    "unsupported operator in exact expression: " + node.op());
-        }
-    }
-
-    /** {@code buf, start, end} triple for a child expansion. */
-    private static String range(Expression child, ExpansionEvaluator.Plan plan,
-                                Map<Expression, Integer> index, boolean stageB) {
-        int ci = index.get(child);
-        int start = plan.starts()[ci];
-        String end = (stageB && plan.leafDiff()[ci])
-                ? String.valueOf(start + 1)
-                : "e" + ci;
-        return "buf, " + start + ", " + end;
+    private static String operand(Operand operand, List<Instruction> steps, PredicateSpec spec) {
+        if (operand.index() < 0) return leafRef(operand.expression(), spec);
+        Instruction input = steps.get(operand.index());
+        return switch (input.kernel()) {
+            case CHECK_DIFF -> "d" + operand.index();
+            case PRODUCT_FACTORS -> operand(input.first(), steps, spec) + ", " + operand(input.second(), steps, spec);
+            default -> "buf, " + input.start() + ", e" + operand.index();
+        };
     }
 
     private static String leafRef(Expression leaf, PredicateSpec spec) {
