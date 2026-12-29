@@ -1,6 +1,7 @@
 jdk:
   - openjdk17
 before_install:
-  - v=$(sdk list java | grep -oE '17\.[0-9.+]+-tem' | sort -V | tail -1)
-  - sdk install java "$v"
-  - sdk use java "$v"
+  - sdk install maven 3.10.2
+  - sdk use maven 3.10.2
+install:
+  - mvn clean install -DskipTests
