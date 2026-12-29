@@ -21,6 +21,10 @@
     and the code generator.
   </description>
 
+  <properties>
+    <automatic.module.name>com.github.micycle1.robustpredicates.framework</automatic.module.name>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>com.github.micycle1</groupId>

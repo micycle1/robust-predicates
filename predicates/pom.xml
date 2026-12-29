@@ -21,6 +21,7 @@
   </description>
 
   <properties>
+    <automatic.module.name>com.github.micycle1.robustpredicates</automatic.module.name>
     <jmh.version>1.37</jmh.version>
     <jts.version>1.20.0</jts.version>
   </properties>
