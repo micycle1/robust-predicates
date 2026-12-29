@@ -1,4 +1,6 @@
 jdk:
   - openjdk17
 before_install:
-  - sdk list java | grep -E '17\..*'
+  - v=$(sdk list java | grep -oE '17\.[0-9.+]+-tem' | sort -V | tail -1)
+  - sdk install java "$v"
+  - sdk use java "$v"
