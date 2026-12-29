@@ -192,7 +192,7 @@ This repository is published on [JitPack](https://jitpack.io/#micycle1/robust-pr
 </repositories>
 ```
 
-Then add one of the dependencies below. The version is a release tag or a commit hash.
+Then add one of the dependencies below. Replace `VERSION` with a [release tag](https://github.com/micycle1/robust-predicates/tags) (recommended) or a commit hash.
 
 **Predicates only** (the usual choice; no runtime dependencies):
 
@@ -200,7 +200,7 @@ Then add one of the dependencies below. The version is a release tag or a commit
 <dependency>
   <groupId>com.github.micycle1.robust-predicates</groupId>
   <artifactId>robust-predicates</artifactId>
-  <version>0eb735ebe1</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
@@ -210,7 +210,7 @@ Then add one of the dependencies below. The version is a release tag or a commit
 <dependency>
   <groupId>com.github.micycle1.robust-predicates</groupId>
   <artifactId>robust-predicates-framework</artifactId>
-  <version>0eb735ebe1</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
@@ -220,7 +220,7 @@ Then add one of the dependencies below. The version is a release tag or a commit
 <dependency>
   <groupId>com.github.micycle1</groupId>
   <artifactId>robust-predicates</artifactId>
-  <version>0eb735ebe1</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
