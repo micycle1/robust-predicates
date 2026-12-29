@@ -181,7 +181,7 @@ mvn -Pcodegen -pl framework -am process-classes
 
 ## Using via JitPack
 
-This repository is published on [JitPack](https://jitpack.io/#micycle1/Fast-Floating-Point-Filters-for-Robust-Predicates). Because it's a multi-module Maven project, add JitPack's repository once, then depend on the single module you need — you don't have to (and shouldn't) pull in the parent POM or the `framework` module unless you're regenerating predicates.
+This repository is published on [JitPack](https://jitpack.io/#micycle1/robust-predicates). Add JitPack's repository once:
 
 ```xml
 <repositories>
@@ -190,11 +190,37 @@ This repository is published on [JitPack](https://jitpack.io/#micycle1/Fast-Floa
     <url>https://jitpack.io</url>
   </repository>
 </repositories>
+```
 
+Then add one of the dependencies below. The version is a release tag or a commit hash.
+
+**Predicates only** (the usual choice; no runtime dependencies):
+
+```xml
 <dependency>
-  <groupId>com.github.micycle1.Fast-Floating-Point-Filters-for-Robust-Predicates</groupId>
+  <groupId>com.github.micycle1.robust-predicates</groupId>
   <artifactId>robust-predicates</artifactId>
-  <version>x.x</version>
+  <version>0eb735ebe1</version>
+</dependency>
+```
+
+**Framework only** (for defining or generating predicates; it depends on `robust-predicates`, so that comes with it):
+
+```xml
+<dependency>
+  <groupId>com.github.micycle1.robust-predicates</groupId>
+  <artifactId>robust-predicates-framework</artifactId>
+  <version>0eb735ebe1</version>
+</dependency>
+```
+
+**Both modules** through one dependency (note the shorter `groupId`):
+
+```xml
+<dependency>
+  <groupId>com.github.micycle1</groupId>
+  <artifactId>robust-predicates</artifactId>
+  <version>0eb735ebe1</version>
 </dependency>
 ```
 
