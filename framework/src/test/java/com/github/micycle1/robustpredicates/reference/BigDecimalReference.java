@@ -22,6 +22,12 @@ public final class BigDecimalReference {
         return new BigDecimal(x);
     }
 
+    public static int diametralCircle2d(double[] a) {
+        BigDecimal px = bd(a[4]), py = bd(a[5]);
+        return bd(a[0]).subtract(px).multiply(bd(a[2]).subtract(px))
+                .add(bd(a[1]).subtract(py).multiply(bd(a[3]).subtract(py))).signum();
+    }
+
     private static BigDecimal det2(BigDecimal a, BigDecimal b, BigDecimal c, BigDecimal d) {
         // | a b |
         // | c d |

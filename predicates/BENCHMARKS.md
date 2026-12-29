@@ -144,3 +144,12 @@ Two consequences for the **incircle** row specifically:
 
 Reproduce with `mvn -Pbench -pl predicates test-compile exec:exec`; raw data in
 `target/jmh-result.json`, console log in `target/jmh-console.txt`.
+
+## Generated filter stages
+
+Run `mvn -Pbench -pl predicates test-compile exec:exec -Dbench.regex=FilterStageBenchmark`
+for the generated orientation driver and its individual stages. Use JMH
+`-prof gc` for bytes per operation. The seeded workloads cover mixed signs,
+integer grids, duplicate points, exact collinearity, one-ULP perturbations,
+large offsets and inexact differences. The last workload forces Stage B to
+reject immediately. Individual stage measurements bypass earlier stages.
