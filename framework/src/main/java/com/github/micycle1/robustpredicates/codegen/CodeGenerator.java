@@ -1,7 +1,11 @@
 package com.github.micycle1.robustpredicates.codegen;
 
 import com.github.micycle1.robustpredicates.errorbound.ErrorBoundDeriver;
-import com.github.micycle1.robustpredicates.expansion.ExpansionEvaluator;
+import com.github.micycle1.robustpredicates.expansion.ExpansionPlanner;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Instruction;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Kernel;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Operand;
 import com.github.micycle1.robustpredicates.expr.EvaluationPlan;
 import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Expressions;
@@ -9,9 +13,7 @@ import com.github.micycle1.robustpredicates.expr.Op;
 import com.github.micycle1.robustpredicates.expr.PredicateSpec;
 import com.github.micycle1.robustpredicates.filter.ZeroFilter;
 
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Emits flat, adaptive robust predicate routines as Java source.
@@ -206,23 +208,20 @@ public final class CodeGenerator {
 
     private static void emitExpansionStage(StringBuilder sb, PredicateSpec spec,
                                            boolean stageB) {
-        ExpansionEvaluator.Plan plan =
-                new ExpansionEvaluator(spec.expression(), stageB).plan();
-        Map<Expression, Integer> index = new IdentityHashMap<>();
-        for (int i = 0; i < plan.evals().size(); i++) {
-            index.put(plan.evals().get(i), i);
-        }
+        ExpansionProgram program = ExpansionPlanner.plan(spec.expression(), stageB);
+        List<Instruction> steps = program.instructions();
+        int root = steps.size() - 1;
         String params = String.join(", ",
                 spec.params().stream().map(p -> "double " + p).toList());
         sb.append('\n');
         sb.append("    static int ").append(spec.name()).append(stageB ? "StageB(" : "StageD(")
                 .append(params).append(") {\n");
         if (stageB) {
-            for (int i = 0; i < plan.evals().size(); i++) {
-                if (!plan.leafDiff()[i]) {
+            for (int i = 0; i < steps.size(); i++) {
+                if (steps.get(i).kernel() != Kernel.CHECK_DIFF) {
                     continue;
                 }
-                Expression node = plan.evals().get(i);
+                Expression node = steps.get(i).node();
                 String l = leafRef(node.left(), spec);
                 String r = leafRef(node.right(), spec);
                 sb.append("        final double d").append(i).append(" = ").append(l)
@@ -230,128 +229,65 @@ public final class CodeGenerator {
                 sb.append("        if (ExpansionArithmetic.twoDiffTail(").append(l)
                         .append(", ").append(r).append(", d").append(i)
                         .append(") != 0.0) {\n            return SIGN_UNCERTAIN;\n        }\n");
-                if (i == plan.rootIndex()) {
+                if (i == root) {
                     sb.append("        return (int) Math.signum(d").append(i).append(");\n    }\n");
                     return;
                 }
             }
         }
 
-        sb.append("        final double[] buf = new double[").append(plan.totalSize())
+        sb.append("        final double[] buf = new double[").append(program.scratchSize())
                 .append("];\n");
 
-        for (int i = 0; i < plan.evals().size(); i++) {
-            if (stageB && plan.leafDiff()[i]) {
-                sb.append("        buf[").append(plan.starts()[i]).append("] = d").append(i)
-                        .append(";\n");
+        for (int i = 0; i < steps.size(); i++) {
+            Instruction step = steps.get(i);
+            if (step.kernel() == Kernel.CHECK_DIFF) {
+                sb.append("        buf[").append(step.start()).append("] = d").append(i).append(";\n");
                 continue;
             }
-            Expression node = plan.evals().get(i);
-            if (i == plan.rootIndex() && plan.sizes()[i] == 0) {
-                sb.append("        return ").append(sumSignCall(node, plan, index, spec, stageB))
-                        .append(";\n    }\n");
+            String call = expansionCall(step, steps, spec);
+            if (i == root && step.capacity() == 0) {
+                sb.append("        return ").append(call).append(";\n    }\n");
                 return;
             }
-            sb.append("        final int e").append(i).append(" = ")
-                    .append(expansionCall(node, i, plan, index, spec, stageB))
-                    .append(";\n");
+            sb.append("        final int e").append(i).append(" = ").append(call).append(";\n");
         }
         sb.append("        return ExpansionArithmetic.signOf(buf, ")
-                .append(plan.starts()[plan.rootIndex()]).append(", e")
-                .append(plan.rootIndex()).append(");\n");
-        sb.append("    }\n");
+                .append(steps.get(root).start()).append(", e").append(root).append(");\n    }\n");
     }
 
-    private static String sumSignCall(Expression node, ExpansionEvaluator.Plan plan,
-                                      Map<Expression, Integer> index, PredicateSpec spec, boolean stageB) {
-        Expression left = node.left(), right = node.right();
-        boolean minus = node.op() == Op.DIFFERENCE;
-        if (left.isLeaf() && right.isLeaf()) {
-            return "(int) Math.signum(" + leafRef(left, spec) + (minus ? " - " : " + ")
-                    + leafRef(right, spec) + ")";
-        }
-        if (left.isLeaf() || right.isLeaf()) {
-            Expression expansion = left.isLeaf() ? right : left;
-            String scalar = leafRef(left.isLeaf() ? left : right, spec);
-            return (minus && left.isLeaf() ? "-" : "") + "ExpansionArithmetic.growExpansionSign("
-                    + range(expansion, plan, index, stageB) + ", " + (minus ? "-" : "") + scalar + ")";
-        }
-        return "ExpansionArithmetic.expansionSumSign(" + range(left, plan, index, stageB)
-                + ", " + range(right, plan, index, stageB) + ", " + minus + ")";
+    private static String expansionCall(Instruction step, List<Instruction> steps, PredicateSpec spec) {
+        String a = operand(step.first(), steps, spec);
+        String b = operand(step.second(), steps, spec);
+        String inputs = a + ", " + b;
+        String out = ", buf, " + step.start() + ", ";
+        boolean minus = step.subtract(), ze = step.zeroEliminate();
+        String arithmetic = "ExpansionArithmetic.";
+        return switch (step.kernel()) {
+            case TWO_SUM -> arithmetic + "twoSum(" + inputs + out + ze + ")";
+            case TWO_DIFF -> arithmetic + "twoDiff(" + inputs + out + ze + ")";
+            case TWO_PRODUCT -> arithmetic + "twoProduct(" + inputs + out + ze + ")";
+            case GROW -> arithmetic + "growExpansion(" + inputs + out + (minus && step.reversed())
+                    + ", " + (minus && !step.reversed()) + ", " + ze + ")";
+            case SCALE -> arithmetic + "scaleExpansion(" + inputs + out + ze + ")";
+            case SUM, FAST_SUM -> arithmetic + (step.kernel() == Kernel.SUM ? "expansionSum(" : "fastExpansionSum(")
+                    + inputs + out + "false, " + minus + ", " + ze + ")";
+            case SQUARE -> arithmetic + "expansionSquare(" + a + out + ze + ")";
+            case PRODUCT -> arithmetic + "expansionTimes(" + inputs + out + ze + ")";
+            case SCALAR_SIGN -> "(int) Math.signum(" + a + (minus ? " - " : " + ") + b + ")";
+            case GROW_SIGN -> (minus && step.reversed() ? "-" : "") + arithmetic + "growExpansionSign("
+                    + a + ", " + (minus ? "-(" + b + ")" : b) + ")";
+            case SUM_SIGN -> arithmetic + "expansionSumSign(" + inputs + ", " + minus + ")";
+            case CHECK_DIFF -> throw new IllegalStateException("difference belongs to the tail checks");
+        };
     }
 
-    private static String expansionCall(Expression node, int i, ExpansionEvaluator.Plan plan,
-                                        Map<Expression, Integer> index, PredicateSpec spec,
-                                        boolean stageB) {
-        Expression left = node.left();
-        Expression right = node.right();
-        boolean leftLeaf = left.isLeaf();
-        boolean rightLeaf = right.isLeaf();
-        String start = String.valueOf(plan.starts()[i]);
-        String ze = String.valueOf(plan.ze()[i]);
-        switch (node.op()) {
-            case SUM, DIFFERENCE -> {
-                boolean minus = node.op() == Op.DIFFERENCE;
-                if (leftLeaf && rightLeaf) {
-                    return "ExpansionArithmetic." + (minus ? "twoDiff" : "twoSum") + "("
-                            + leafRef(left, spec) + ", " + leafRef(right, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (leftLeaf) {
-                    return "ExpansionArithmetic.growExpansion(" + range(right, plan, index, stageB)
-                            + ", " + leafRef(left, spec) + ", buf, " + start + ", " + minus
-                            + ", false, " + ze + ")";
-                }
-                if (rightLeaf) {
-                    return "ExpansionArithmetic.growExpansion(" + range(left, plan, index, stageB)
-                            + ", " + leafRef(right, spec) + ", buf, " + start + ", false, "
-                            + minus + ", " + ze + ")";
-                }
-                int li = index.get(left);
-                int ri = index.get(right);
-                boolean fast = plan.sizes()[li] > 2 && plan.sizes()[ri] > 2;
-                return "ExpansionArithmetic." + (fast ? "fastExpansionSum" : "expansionSum") + "("
-                        + range(left, plan, index, stageB) + ", "
-                        + range(right, plan, index, stageB)
-                        + ", buf, " + start + ", false, " + minus + ", " + ze + ")";
-            }
-            case PRODUCT -> {
-                if (leftLeaf && rightLeaf) {
-                    return "ExpansionArithmetic.twoProduct(" + leafRef(left, spec) + ", "
-                            + leafRef(right, spec) + ", buf, " + start + ", " + ze + ")";
-                }
-                if (leftLeaf) {
-                    return "ExpansionArithmetic.scaleExpansion("
-                            + range(right, plan, index, stageB) + ", " + leafRef(left, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (rightLeaf) {
-                    return "ExpansionArithmetic.scaleExpansion("
-                            + range(left, plan, index, stageB) + ", " + leafRef(right, spec)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                if (left == right) {
-                    return "ExpansionArithmetic.expansionSquare(" + range(left, plan, index, stageB)
-                            + ", buf, " + start + ", " + ze + ")";
-                }
-                return "ExpansionArithmetic.expansionTimes(" + range(left, plan, index, stageB)
-                        + ", " + range(right, plan, index, stageB) + ", buf, " + start + ", "
-                        + ze + ")";
-            }
-            default -> throw new IllegalArgumentException(
-                    "unsupported operator in exact expression: " + node.op());
-        }
-    }
-
-    /** {@code buf, start, end} triple for a child expansion. */
-    private static String range(Expression child, ExpansionEvaluator.Plan plan,
-                                Map<Expression, Integer> index, boolean stageB) {
-        int ci = index.get(child);
-        int start = plan.starts()[ci];
-        String end = (stageB && plan.leafDiff()[ci])
-                ? String.valueOf(start + 1)
-                : "e" + ci;
-        return "buf, " + start + ", " + end;
+    private static String operand(Operand operand, List<Instruction> steps, PredicateSpec spec) {
+        if (operand.index() < 0) return leafRef(operand.expression(), spec);
+        Instruction input = steps.get(operand.index());
+        String end = input.kernel() == Kernel.CHECK_DIFF
+                ? String.valueOf(input.start() + 1) : "e" + operand.index();
+        return "buf, " + input.start() + ", " + end;
     }
 
     private static String leafRef(Expression leaf, PredicateSpec spec) {

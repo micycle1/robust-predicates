@@ -1,14 +1,12 @@
 package com.github.micycle1.robustpredicates.expansion;
 
-import com.github.micycle1.robustpredicates.expr.EvaluationPlan;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Instruction;
+import com.github.micycle1.robustpredicates.expansion.ExpansionProgram.Kernel;
 import com.github.micycle1.robustpredicates.expr.Expression;
 import com.github.micycle1.robustpredicates.expr.Op;
 import com.github.micycle1.robustpredicates.filter.Sign;
 
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionSquare;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.expansionSum;
@@ -23,7 +21,6 @@ import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoDiff;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoDiffTail;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoProduct;
 import static com.github.micycle1.robustpredicates.ExpansionArithmetic.twoSum;
-import static com.github.micycle1.robustpredicates.ExpansionArithmetic.zeDefault;
 
 /**
  * Exact sign evaluation of an expression via expansion arithmetic — the
@@ -41,187 +38,95 @@ import static com.github.micycle1.robustpredicates.ExpansionArithmetic.zeDefault
  */
 public final class ExpansionEvaluator {
 
-    private final boolean stageB;
-    private final List<Expression> evals;      // internal nodes, post order
-    private final Map<Expression, Integer> evalIndex = new IdentityHashMap<>();
-    private final int[] sizes;
-    private final int[] starts;
-    private final boolean[] ze;
-    private final boolean[] isLeafDiff;
-    private final int totalSize;
-    private final int rootIndex;
+    private final ExpansionProgram program;
 
     public ExpansionEvaluator(Expression root, boolean stageB) {
-        if (root.isLeaf()) {
-            throw new IllegalArgumentException("root must not be a leaf");
-        }
-        this.stageB = stageB;
-        EvaluationPlan plan = EvaluationPlan.of(root);
-        List<Expression> internal = new ArrayList<>();
-        for (Expression node : plan.nodes()) {
-            if (!node.isLeaf()) {
-                internal.add(node);
-            }
-        }
-        this.evals = internal;
-        ExpansionSizes sizer = new ExpansionSizes(stageB);
-        this.sizes = new int[internal.size()];
-        this.starts = new int[internal.size()];
-        this.ze = new boolean[internal.size()];
-        this.isLeafDiff = new boolean[internal.size()];
-        int offset = 0;
-        for (int i = 0; i < internal.size(); i++) {
-            Expression node = internal.get(i);
-            evalIndex.put(node, i);
-            // A final sum/difference returns its sign directly and owns no slice.
-            boolean signOnly = node == root && (node.op() == Op.SUM || node.op() == Op.DIFFERENCE);
-            sizes[i] = signOnly ? 0 : sizer.sizeOf(node);
-            starts[i] = offset;
-            offset = Math.addExact(offset, sizes[i]);
-            ze[i] = zeDefault(sizes[i]);
-            isLeafDiff[i] = node.op() == Op.DIFFERENCE
-                    && node.left().isLeaf() && node.right().isLeaf();
-        }
-        this.totalSize = offset;
-        this.rootIndex = evalIndex.get(root);
+        program = ExpansionPlanner.plan(root, stageB);
     }
 
-    /** Total scratch buffer size in doubles (for diagnostics). */
     public int scratchSize() {
-        return totalSize;
+        return program.scratchSize();
     }
 
-    /**
-     * Immutable view of the evaluation plan (internal nodes in dependency
-     * order with their sizes, buffer offsets and policy flags) — used by the
-     * code generator to emit exactly the calls this evaluator would make.
-     * A zero-sized root returns its sign directly without writing a slice.
-     */
+    /** Diagnostic snapshot retained for callers of the original planning API. */
     public record Plan(List<Expression> evals, int[] sizes, int[] starts, boolean[] ze,
                        boolean[] leafDiff, int totalSize, int rootIndex) {
     }
 
     public Plan plan() {
-        return new Plan(List.copyOf(evals), sizes.clone(), starts.clone(), ze.clone(),
-                isLeafDiff.clone(), totalSize, rootIndex);
+        List<Instruction> steps = program.instructions();
+        int n = steps.size();
+        int[] sizes = new int[n], starts = new int[n];
+        boolean[] ze = new boolean[n], leafDiff = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            Instruction step = steps.get(i);
+            sizes[i] = step.capacity();
+            starts[i] = step.start();
+            ze[i] = step.zeroEliminate();
+            Expression node = step.node();
+            leafDiff[i] = node.op() == Op.DIFFERENCE && node.left().isLeaf() && node.right().isLeaf();
+        }
+        return new Plan(steps.stream().map(Instruction::node).toList(), sizes, starts, ze,
+                leafDiff, scratchSize(), n - 1);
     }
 
-    /**
-     * Exact sign of the expression, or {@link Sign#UNCERTAIN} in stage B mode
-     * when some leaf difference has a nonzero rounding tail.
-     */
+    /** Stage B checks the tails before allocating any expansion storage. */
     public int evaluateSign(double[] args) {
-        if (stageB) {
-            for (int i = 0; i < evals.size(); i++) {
-                if (!isLeafDiff[i]) {
-                    continue;
-                }
-                Expression node = evals.get(i);
-                double l = leafValue(node.left(), args);
-                double r = leafValue(node.right(), args);
+        List<Instruction> steps = program.instructions();
+        int root = steps.size() - 1;
+        if (program.stageB()) {
+            for (int i = 0; i <= root; i++) {
+                Instruction step = steps.get(i);
+                if (step.kernel() != Kernel.CHECK_DIFF) continue;
+                double l = leafValue(step.node().left(), args);
+                double r = leafValue(step.node().right(), args);
                 double x = l - r;
-                if (twoDiffTail(l, r, x) != 0.0) {
-                    return Sign.UNCERTAIN;
-                }
-                if (i == rootIndex) return (int) Math.signum(x);
+                if (twoDiffTail(l, r, x) != 0.0) return Sign.UNCERTAIN;
+                if (i == root) return (int) Math.signum(x);
             }
         }
 
-        double[] buf = new double[totalSize];
-        int[] ends = new int[evals.size()];
-
-        for (int i = 0; i < evals.size(); i++) {
-            Expression node = evals.get(i);
-            if (stageB && isLeafDiff[i]) {
-                // Recompute the certified scalar instead of allocating storage for the prepass.
-                buf[starts[i]] = leafValue(node.left(), args) - leafValue(node.right(), args);
-                ends[i] = starts[i] + 1;
-                continue;
-            }
-            Expression left = node.left();
-            Expression right = node.right();
-            boolean leftLeaf = left.isLeaf();
-            boolean rightLeaf = right.isLeaf();
-            int start = starts[i];
-            boolean zeI = ze[i];
-            switch (node.op()) {
-                case SUM, DIFFERENCE -> {
-                    boolean minus = node.op() == Op.DIFFERENCE;
-                    if (i == rootIndex) {
-                        return sumSign(left, right, minus, args, buf, ends);
-                    }
-                    if (leftLeaf && rightLeaf) {
-                        double l = leafValue(left, args);
-                        double r = leafValue(right, args);
-                        ends[i] = minus ? twoDiff(l, r, buf, start, zeI)
-                                : twoSum(l, r, buf, start, zeI);
-                    } else if (leftLeaf) {
-                        // scalar +/- expansion: negate the expansion for minus
-                        int ri = evalIndex.get(right);
-                        ends[i] = growExpansion(buf, starts[ri], ends[ri],
-                                leafValue(left, args), buf, start, minus, false, zeI);
-                    } else if (rightLeaf) {
-                        // expansion +/- scalar: negate the scalar for minus
-                        int li = evalIndex.get(left);
-                        ends[i] = growExpansion(buf, starts[li], ends[li],
-                                leafValue(right, args), buf, start, false, minus, zeI);
-                    } else {
-                        int li = evalIndex.get(left);
-                        int ri = evalIndex.get(right);
-                        // Fast-expansion-sum policy decided on static sizes.
-                        boolean fast = sizes[li] > 2 && sizes[ri] > 2;
-                        ends[i] = fast
-                                ? fastExpansionSum(buf, starts[li], ends[li],
-                                        buf, starts[ri], ends[ri], buf, start,
-                                        false, minus, zeI)
-                                : expansionSum(buf, starts[li], ends[li],
-                                        buf, starts[ri], ends[ri], buf, start,
-                                        false, minus, zeI);
-                    }
+        double[] buf = new double[scratchSize()];
+        int[] ends = new int[steps.size()];
+        for (int i = 0; i <= root; i++) {
+            Instruction step = steps.get(i);
+            Expression a = step.first().expression(), b = step.second().expression();
+            int l = step.first().index(), r = step.second().index();
+            int ls = l < 0 ? 0 : steps.get(l).start();
+            int rs = r < 0 ? 0 : steps.get(r).start();
+            int out = step.start();
+            boolean ze = step.zeroEliminate(), minus = step.subtract();
+            switch (step.kernel()) {
+                case CHECK_DIFF -> {
+                    buf[out] = leafValue(a, args) - leafValue(b, args);
+                    ends[i] = out + 1;
                 }
-                case PRODUCT -> {
-                    if (leftLeaf && rightLeaf) {
-                        ends[i] = twoProduct(leafValue(left, args), leafValue(right, args),
-                                buf, start, zeI);
-                    } else if (leftLeaf) {
-                        int ri = evalIndex.get(right);
-                        ends[i] = scaleExpansion(buf, starts[ri], ends[ri],
-                                leafValue(left, args), buf, start, zeI);
-                    } else if (rightLeaf) {
-                        int li = evalIndex.get(left);
-                        ends[i] = scaleExpansion(buf, starts[li], ends[li],
-                                leafValue(right, args), buf, start, zeI);
-                    } else if (left == right) {
-                        int li = evalIndex.get(left);
-                        ends[i] = expansionSquare(buf, starts[li], ends[li], buf, start, zeI);
-                    } else {
-                        int li = evalIndex.get(left);
-                        int ri = evalIndex.get(right);
-                        ends[i] = expansionTimes(buf, starts[li], ends[li],
-                                buf, starts[ri], ends[ri], buf, start, zeI);
-                    }
+                case TWO_SUM -> ends[i] = twoSum(leafValue(a, args), leafValue(b, args), buf, out, ze);
+                case TWO_DIFF -> ends[i] = twoDiff(leafValue(a, args), leafValue(b, args), buf, out, ze);
+                case TWO_PRODUCT -> ends[i] = twoProduct(leafValue(a, args), leafValue(b, args), buf, out, ze);
+                case GROW -> ends[i] = growExpansion(buf, ls, ends[l], leafValue(b, args), buf, out,
+                        minus && step.reversed(), minus && !step.reversed(), ze);
+                case SCALE -> ends[i] = scaleExpansion(buf, ls, ends[l], leafValue(b, args), buf, out, ze);
+                case SUM -> ends[i] = expansionSum(buf, ls, ends[l], buf, rs, ends[r], buf, out, false, minus, ze);
+                case FAST_SUM -> ends[i] = fastExpansionSum(buf, ls, ends[l], buf, rs, ends[r],
+                        buf, out, false, minus, ze);
+                case SQUARE -> ends[i] = expansionSquare(buf, ls, ends[l], buf, out, ze);
+                case PRODUCT -> ends[i] = expansionTimes(buf, ls, ends[l], buf, rs, ends[r], buf, out, ze);
+                case SCALAR_SIGN -> {
+                    double x = leafValue(a, args), y = leafValue(b, args);
+                    return (int) Math.signum(minus ? x - y : x + y);
                 }
-                default -> throw new IllegalStateException(
-                        "unsupported operator in exact expression: " + node.op());
+                case GROW_SIGN -> {
+                    double x = leafValue(b, args);
+                    int sign = growExpansionSign(buf, ls, ends[l], minus ? -x : x);
+                    return minus && step.reversed() ? -sign : sign;
+                }
+                case SUM_SIGN -> {
+                    return expansionSumSign(buf, ls, ends[l], buf, rs, ends[r], minus);
+                }
             }
         }
-        return signOf(buf, starts[rootIndex], ends[rootIndex]);
-    }
-
-    private int sumSign(Expression left, Expression right, boolean minus,
-                        double[] args, double[] buf, int[] ends) {
-        if (left.isLeaf() && right.isLeaf()) {
-            double l = leafValue(left, args), r = leafValue(right, args);
-            return (int) Math.signum(minus ? l - r : l + r);
-        }
-        if (left.isLeaf() || right.isLeaf()) {
-            int i = evalIndex.get(left.isLeaf() ? right : left);
-            double b = leafValue(left.isLeaf() ? left : right, args);
-            int sign = growExpansionSign(buf, starts[i], ends[i], minus ? -b : b);
-            return minus && left.isLeaf() ? -sign : sign;
-        }
-        int li = evalIndex.get(left), ri = evalIndex.get(right);
-        return expansionSumSign(buf, starts[li], ends[li], buf, starts[ri], ends[ri], minus);
+        return signOf(buf, steps.get(root).start(), ends[root]);
     }
 
     private static double leafValue(Expression leaf, double[] args) {

@@ -81,6 +81,19 @@ public class FilterStageBenchmark {
     }
 
     @Benchmark
+    public int insphereStageD() {
+        double[] p = next();
+        return RobustPredicates.insphereStageD(1, 0, 0, 0, 1, 0, 0, 0, 1,
+                p[2], p[3], p[4], p[0], p[1], p[5]);
+    }
+
+    @Benchmark
+    public int diametralStageB() {
+        double[] p = next();
+        return RobustPredicates.diametralCircle2dStageB(p[0], p[1], p[2], p[3], p[4], p[5]);
+    }
+
+    @Benchmark
     public int stageD() {
         double[] p = next();
         return RobustPredicates.orient2dStageD(p[0], p[1], p[2], p[3], p[4], p[5]);

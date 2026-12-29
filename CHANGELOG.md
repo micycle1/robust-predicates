@@ -8,6 +8,12 @@ layout open, so storage comparisons below use an earlier Java revision.
 
 ## Unreleased
 
+### Shared expansion planning
+
+The expansion planner selects kernels, operand order and scratch slices once
+per expression. The interpreter and generator consume the same immutable
+instruction format for stages B and D.
+
 ### Stage A sign extraction
 
 Generated and interpreted filters use a single magnitude comparison and
