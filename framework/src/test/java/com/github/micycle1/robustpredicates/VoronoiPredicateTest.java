@@ -10,6 +10,30 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class VoronoiPredicateTest {
     @Test
+    void internalTangencyAndCancellation() {
+        for (int exponent : new int[] {-400, 0, 400}) {
+            double s = Math.scalb(1.0, exponent);
+            double w = 3 * s;
+            for (double bw : new double[] {Math.nextDown(w), w, Math.nextUp(w)}) {
+                checkSeparation(0, 0, -2 * s, 3 * s, 4 * s, bw);
+            }
+        }
+        double x = 1 + 0x1p-27;
+        checkSeparation(0, 0, 0, x, 0x1p-60, x);
+        checkSeparation(0x1p-60, 0, 0, 1, 0, 1);
+        checkSeparation(1, 2, 0x1p50, 4, 6, 0x1p50 + 5);
+        checkSeparation(1, 1, -1, 1, 1, -1);
+    }
+
+    private static void checkSeparation(double ax, double ay, double aw, double bx, double by, double bw) {
+        BigDecimal dw = new BigDecimal(bw).subtract(new BigDecimal(aw));
+        int sign = new Point(ax, ay).dist2(new Point(bx, by)).compareTo(dw.pow(2));
+        assertEquals(sign, RobustPredicates.apolloniusSeparation2d(ax, ay, aw, bx, by, bw));
+        assertEquals(sign, RobustPredicates.apolloniusSeparation2d(bx, by, bw, ax, ay, aw));
+        assertEquals(sign, RobustPredicatesInterpreted.apolloniusSeparation2d(ax, ay, aw, bx, by, bw));
+    }
+
+    @Test
     void lineDirectionsAndEndpointProjections() {
         // Opposite directions, then a one-ulp change of slope.
         double y = 0.75;
@@ -66,6 +90,7 @@ class VoronoiPredicateTest {
             Point p = new Point(px, py), a = new Point(ax, ay), b = new Point(bx, by);
             Point c = new Point(cx, cy), d = new Point(dx, dy);
             Point ab = b.minus(a), cd = d.minus(c);
+            checkSeparation(ax, ay, px, bx, by, py);
             int parallel = ab.x.multiply(cd.y).compareTo(ab.y.multiply(cd.x));
             int projection = ab.dot(p.minus(a)).signum();
             int points = p.dist2(a).compareTo(p.dist2(b));

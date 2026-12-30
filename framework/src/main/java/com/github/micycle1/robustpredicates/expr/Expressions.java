@@ -144,6 +144,19 @@ public final class Expressions {
 
     // Voronoi sites and bisectors
 
+    public static final PredicateSpec APOLLONIUS_SEPARATION_2D_SPEC =
+            new PredicateSpec("apolloniusSeparation2d",
+                    List.of("ax", "ay", "aw", "bx", "by", "bw"),
+                    """
+                    dx = bx - ax
+                    dy = by - ay
+                    dw = bw - aw
+                    sumSq(dx, dy) - dw * dw
+                    """,
+                    "Sign of squared centre distance minus squared weight difference."
+                            + " Zero at internal tangency or for identical sites."
+                            + " For a nonpositive sign the larger weight dominates.");
+
     public static final PredicateSpec PARALLEL2D_SPEC = new PredicateSpec("parallel2d",
             List.of("ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"),
             "det2(bx - ax, by - ay, dx - cx, dy - cy)",
@@ -197,13 +210,14 @@ public final class Expressions {
             ORIENT2D_SPEC, ORIENT3D_SPEC, INCIRCLE_SPEC,
             DIAMETRAL_CIRCLE_2D_SPEC, INSPHERE_SPEC,
             PARALLEL2D_SPEC, PROJECTION2D_SPEC, COMPARE_POINT_POINT_SPEC,
-            COMPARE_POINT_LINE_SPEC, COMPARE_LINE_LINE_SPEC);
+            COMPARE_POINT_LINE_SPEC, COMPARE_LINE_LINE_SPEC, APOLLONIUS_SEPARATION_2D_SPEC);
 
     public static final Expression ORIENT2D = ORIENT2D_SPEC.expression();
     public static final Expression ORIENT3D = ORIENT3D_SPEC.expression();
     public static final Expression INCIRCLE = INCIRCLE_SPEC.expression();
     public static final Expression INSPHERE = INSPHERE_SPEC.expression();
     public static final Expression DIAMETRAL_CIRCLE_2D = DIAMETRAL_CIRCLE_2D_SPEC.expression();
+    public static final Expression APOLLONIUS_SEPARATION_2D = APOLLONIUS_SEPARATION_2D_SPEC.expression();
     public static final Expression PARALLEL2D = PARALLEL2D_SPEC.expression();
     public static final Expression PROJECTION2D = PROJECTION2D_SPEC.expression();
     public static final Expression COMPARE_POINT_POINT = COMPARE_POINT_POINT_SPEC.expression();

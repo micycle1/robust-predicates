@@ -27,6 +27,7 @@ public final class RobustPredicatesInterpreted {
 
     public static final StagedPredicate DIAMETRAL_CIRCLE_2D = chain(Expressions.DIAMETRAL_CIRCLE_2D);
 
+    public static final StagedPredicate APOLLONIUS_SEPARATION_2D = chain(Expressions.APOLLONIUS_SEPARATION_2D);
     public static final StagedPredicate PARALLEL2D = chain(Expressions.PARALLEL2D);
     public static final StagedPredicate PROJECTION2D = chain(Expressions.PROJECTION2D);
     public static final StagedPredicate COMPARE_POINT_POINT = chain(Expressions.COMPARE_POINT_POINT);
@@ -89,6 +90,11 @@ public final class RobustPredicatesInterpreted {
                                double ex, double ey, double ez) {
         return INSPHERE.apply(new double[] {
                 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez});
+    }
+
+    /** Sign of squared centre distance minus squared weight difference. */
+    public static int apolloniusSeparation2d(double ax, double ay, double aw, double bx, double by, double bw) {
+        return APOLLONIUS_SEPARATION_2D.apply(new double[] {ax, ay, aw, bx, by, bw});
     }
 
     /** Sign of AB cross CD. Zero for parallel line sites. */

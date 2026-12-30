@@ -68,6 +68,7 @@ through two distinct points.
 
 | Method | Meaning |
 | --- | --- |
+| `apolloniusSeparation2d(ax, ay, aw, bx, by, bw)` | Sign of squared centre distance minus squared weight difference. At zero or below, the larger weight dominates. Identical sites tie. |
 | `parallel2d(A, B, C, D)` | Sign of AB × CD. Zero for parallel line sites. |
 | `projection2d(A, B, P)` | Sign of AP · AB. Negative if P projects behind A, zero if it projects onto A. |
 | `comparePointPoint(P, A, B)` | Compare distances to point sites A and B. |
@@ -83,6 +84,12 @@ values of `k / n^(3/2)` without computing a square root.
 // Zero places P on the bisector of point A and the supporting line of BC.
 int side = RobustPredicates.comparePointLine(px, py, ax, ay, bx, by, cx, cy);
 ```
+
+### Comparing constructed roots
+
+`QuadraticRoot(a, b, c, branch)` selects a real root of `a*t*t + 2*b*t + c` by the sign of its derivative (`-1` or `+1`). Either branch selects a repeated root. For a linear equation the branch must match the sign of `b`. Use `compareTo` to order two roots and `signum` to compare one with zero.
+
+The coefficients are `BigDecimal` values. To retain the exact binary input values, construct them with `new BigDecimal(double)` before computing differences or products. The comparison uses exact arithmetic and avoids taking square roots.
 
 ## How it works
 

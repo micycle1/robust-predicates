@@ -1630,6 +1630,89 @@ public final class RobustPredicates {
         return ExpansionArithmetic.expansionSumSign(buf, 310, e13, buf, 7110, e23, true);
     }
 
+    /** Sign of squared centre distance minus squared weight difference. Zero at internal tangency or for identical sites. For a nonpositive sign the larger weight dominates. */
+    public static int apolloniusSeparation2d(double ax, double ay, double aw, double bx, double by, double bw) {
+        int s = apolloniusSeparation2dStageA(ax, ay, aw, bx, by, bw);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        if (apolloniusSeparation2dZero(ax, ay, aw, bx, by, bw)) {
+            return 0;
+        }
+        s = apolloniusSeparation2dStageB(ax, ay, aw, bx, by, bw);
+        if (s != SIGN_UNCERTAIN) {
+            return s;
+        }
+        return apolloniusSeparation2dStageD(ax, ay, aw, bx, by, bw);
+    }
+
+    static int apolloniusSeparation2dStageA(double ax, double ay, double aw, double bx, double by, double bw) {
+        final double v2 = bx - ax;
+        final double v3 = v2 * v2;
+        final double v6 = by - ay;
+        final double v7 = v6 * v6;
+        final double v8 = v3 + v7;
+        final double v11 = bw - aw;
+        final double v12 = v11 * v11;
+        final double v13 = v8 - v12;
+        final double v15 = Math.abs(v3);
+        final double v17 = v15 + 0x1.0p-1022;
+        final double v18 = Math.abs(v7);
+        final double v19 = v18 + 0x1.0p-1022;
+        final double v20 = v17 + v19;
+        final double v21 = Math.abs(v12);
+        final double v22 = v21 + 0x1.0p-1022;
+        final double v23 = v20 + v22;
+        final double v24 = 0x1.ffffffe95f622p-52 * v23;
+        final double v26 = v24 + 0x0.0000000000001p-1022;
+        if (Math.abs(v13) > v26) {
+            return (int) Math.copySign(1.0, v13);
+        }
+        return SIGN_UNCERTAIN;
+    }
+
+    static boolean apolloniusSeparation2dZero(double ax, double ay, double aw, double bx, double by, double bw) {
+        final boolean z0 = bx == ax;
+        final boolean z1 = by == ay;
+        final boolean z2 = z0 && z1;
+        final boolean z3 = bw == aw;
+        final boolean z4 = z2 && z3;
+        return z4;
+    }
+
+    static int apolloniusSeparation2dStageB(double ax, double ay, double aw, double bx, double by, double bw) {
+        final double d0 = bx - ax;
+        if (ExpansionArithmetic.twoDiffTail(bx, ax, d0) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d2 = by - ay;
+        if (ExpansionArithmetic.twoDiffTail(by, ay, d2) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double d5 = bw - aw;
+        if (ExpansionArithmetic.twoDiffTail(bw, aw, d5) != 0.0) {
+            return SIGN_UNCERTAIN;
+        }
+        final double[] buf = new double[8];
+        final int e1 = ExpansionArithmetic.twoProduct(d0, d0, buf, 0, false);
+        final int e3 = ExpansionArithmetic.twoProduct(d2, d2, buf, 2, false);
+        final int e4 = ExpansionArithmetic.expansionSum(buf, 0, e1, buf, 2, e3, buf, 4, false, false, false);
+        final int e6 = ExpansionArithmetic.twoProduct(d5, d5, buf, 0, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 4, e4, buf, 0, e6, true);
+    }
+
+    static int apolloniusSeparation2dStageD(double ax, double ay, double aw, double bx, double by, double bw) {
+        final double[] buf = new double[26];
+        final int e0 = ExpansionArithmetic.twoDiff(bx, ax, buf, 0, false);
+        final int e1 = ExpansionArithmetic.expansionSquare(buf, 0, e0, buf, 2, false);
+        final int e2 = ExpansionArithmetic.twoDiff(by, ay, buf, 0, false);
+        final int e3 = ExpansionArithmetic.expansionSquare(buf, 0, e2, buf, 8, false);
+        final int e4 = ExpansionArithmetic.fastExpansionSum(buf, 2, e1, buf, 8, e3, buf, 14, false, false, false);
+        final int e5 = ExpansionArithmetic.twoDiff(bw, aw, buf, 0, false);
+        final int e6 = ExpansionArithmetic.expansionSquare(buf, 0, e5, buf, 2, false);
+        return ExpansionArithmetic.expansionSumSign(buf, 14, e4, buf, 2, e6, true);
+    }
+
     /**
      * Compares signed curvatures of two Voronoi edges. Returns the sign of
      * {@code ka / na^(3/2) - kb / nb^(3/2)} for positive squared speeds na and nb.
