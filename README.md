@@ -2,88 +2,67 @@
 
 # Robust Predicates
 
-A Java framework for generating **adaptive exact geometric predicates**.
+This is a Java library of exact geometric predicates, together with the code generator that produces them.
 
-This project implements the approach described in [*Fast Floating-Point Filters for Robust Predicates*](https://doi.org/10.1007/s10543-023-00975-x): predicates are evaluated first with fast floating-point filters, then fall back to expansion arithmetic only when the sign cannot be certified.
+A geometric predicate, such as an orientation or in-circle test, is the sign of a polynomial in the input coordinates. Evaluated naively in `double`, that sign can be wrong for nearly degenerate inputs, which is enough to break a Delaunay triangulation or a convex hull. The predicates here are adaptive: most calls are decided by an ordinary floating-point evaluation with an error bound, and exact arithmetic is used only when that is inconclusive.
 
-For finite inputs within the [supported arithmetic range](#supported-arithmetic-range),
-the generated predicates return the exact sign of their defining expression:
+To define a predicate you write its polynomial, and the framework derives the error bound and the exact fallback from it. The method follows [*Fast Floating-Point Filters for Robust Predicates*](https://doi.org/10.1007/s10543-023-00975-x) (Bartels, Fisikopoulos and Weiser, 2023), using [Shewchuk](https://www.cs.cmu.edu/~quake/robust.html)'s expansion arithmetic for the exact stages. Differences from the paper are recorded in the [algorithm changelog](CHANGELOG.md).
 
-- `1` — positive
-- `0` — exactly zero
-- `-1` — negative
+## Modules
 
-This is useful for geometric algorithms such as Delaunay triangulation, convex hull construction, and mesh generation, where an incorrect sign near a degeneracy can cause failures.
+| Module | Contents | You need it to |
+| --- | --- | --- |
+| `predicates` | The generated `RobustPredicates` class and its expansion arithmetic. No dependencies. | Use the predicates. |
+| `framework` | Expression parser, error-bound derivation, filters, exact stages, code generator. | Define or modify predicates. |
 
-See the [algorithm changelog](CHANGELOG.md) for differences from the paper and changes to the expansion algorithms.
+Both require Java 17 or later.
 
-## What this repository contains
-
-The repository has two Maven modules.
-
-`predicates` is the dependency-free runtime library. It contains the generated `RobustPredicates` class and its expansion-arithmetic support code. This is the only module needed when using the predicates in an application.
-
-`framework` is the predicate-generation framework. It parses predicate expressions, derives floating-point error bounds, builds exact expansion-arithmetic fallbacks, and generates the flat Java routines included in `predicates`. Use it when defining or modifying predicates.
-
-## Included predicates
-
-The generated `RobustPredicates` class provides the following core predicates and [Voronoi predicates](#voronoi-predicates).
-
-- `orient2d`
-- `orient3d`
-- `incircle`
-- `insphere`
-- `diametralCircle2d`
+## Using the predicates
 
 ```java
 import com.github.micycle1.robustpredicates.RobustPredicates;
 
-int orientation = RobustPredicates.orient2d(ax, ay, bx, by, cx, cy);
-int circle = RobustPredicates.incircle(ax, ay, bx, by, cx, cy, dx, dy);
-int sphere = RobustPredicates.insphere(
-    ax, ay, az,
-    bx, by, bz,
-    cx, cy, cz,
-    dx, dy, dz,
-    ex, ey, ez
-);
+int turn = RobustPredicates.orient2d(ax, ay, bx, by, cx, cy);        // 1, 0 or -1
+int side = RobustPredicates.incircle(ax, ay, bx, by, cx, cy, dx, dy);
 ```
 
-Sign conventions follow Shewchuk's `predicates.c` conventions:
+Every predicate takes points as consecutive `double` coordinates and returns `1`, `0` or `-1`. The sign is exact for finite inputs within the [supported arithmetic range](#supported-arithmetic-range).
 
-- `orient2d(a, b, c)` is positive when `c` is to the left of the directed line `a → b`; zero means the points are collinear.
-- `orient3d(a, b, c, d)` is positive when `d` lies below the oriented plane through `a`, `b`, and `c`; zero means the points are coplanar.
-- `incircle(a, b, c, d)` is positive when `d` lies inside the circumcircle of counterclockwise `a`, `b`, and `c`; zero means cocircular.
-- `insphere(a, b, c, d, e)` is positive when `e` lies inside the sphere through `a`, `b`, `c`, and `d`, provided `orient3d(a, b, c, d)` is positive; zero means cospherical.
-- `diametralCircle2d(a, b, p)` is negative when `p` lies inside the circle with diameter `ab`; zero means `p` lies on that circle.
+### Core predicates
 
-The 2D descriptions assume a conventional coordinate system with the y-axis pointing upward. For screen coordinates, where y increases downward, the geometric interpretation of positive and negative orientation is reversed.
+Sign conventions follow Shewchuk's `predicates.c`.
+
+| Method | Positive | Negative | Zero |
+| --- | --- | --- | --- |
+| `orient2d(a, b, c)` | `c` left of the line `a → b` | right | collinear |
+| `orient3d(a, b, c, d)` | `d` below the plane `abc` ¹ | above | coplanar |
+| `incircle(a, b, c, d)` | `d` inside the circle `abc` ² | outside | cocircular |
+| `insphere(a, b, c, d, e)` | `e` inside the sphere `abcd` ³ | outside | cospherical |
+| `diametralCircle2d(a, b, p)` | `p` outside the circle with diameter `ab` | **inside** | on the circle |
+
+1. "Below" means that `a`, `b`, `c` appear counterclockwise when seen from above.
+2. For counterclockwise `a`, `b`, `c`.
+3. When `orient3d(a, b, c, d)` is positive.
+
+The 2D descriptions assume the y-axis points up. With screen coordinates (y down), left and right swap, as do clockwise and counterclockwise.
 
 ### Voronoi predicates
 
-Pass each point as two `double` coordinates in x, y order. For distance
-comparisons, `-1` means the first site is closer to P, `0` means a tie,
-and `1` means the second site is closer. A line site extends infinitely
-through two distinct points.
+These compare Voronoi sites (points and lines) and edges. A line site is the infinite line through two distinct points.
 
-| Method | Meaning |
+| Method | Result |
 | --- | --- |
 | `apolloniusSeparation2d(ax, ay, aw, bx, by, bw)` | Sign of squared centre distance minus squared weight difference. At zero or below, the larger weight dominates. Identical sites tie. |
-| `parallel2d(A, B, C, D)` | Sign of AB × CD. Zero for parallel line sites. |
-| `projection2d(A, B, P)` | Sign of AP · AB. Negative if P projects behind A, zero if it projects onto A. |
-| `comparePointPoint(P, A, B)` | Compare distances to point sites A and B. |
-| `comparePointLine(P, A, B, C)` | Compare distances to point A and line BC. |
-| `compareLineLine(P, A, B, C, D)` | Compare distances to lines AB and CD. |
-| `compareCurvature(ka, na, kb, nb)` | Compare signed edge curvatures. Negative if A has smaller signed curvature. |
+| `parallel2d(A, B, C, D)` | Sign of AB × CD. Zero if the lines are parallel. |
+| `projection2d(A, B, P)` | Sign of AP · AB. Negative if P projects behind A, zero if onto A. |
+| `comparePointPoint(P, A, B)` | Which is closer to P: point A or point B? |
+| `comparePointLine(P, A, B, C)` | Which is closer to P: point A or line BC? |
+| `compareLineLine(P, A, B, C, D)` | Which is closer to P: line AB or line CD? |
+| `compareCurvature(ka, na, kb, nb)` | Compares the signed curvatures of edges A and B. |
 
-For curvature, `k` is the signed cross product of the first and second
-derivatives and `n` is the positive squared speed. The predicate compares
-values of `k / n^(3/2)` without computing a square root.
+The comparisons return `-1` if the first is smaller (closer), `0` for a tie and `1` if the second is smaller.
 
-```java
-// Zero places P on the bisector of point A and the supporting line of BC.
-int side = RobustPredicates.comparePointLine(px, py, ax, ay, bx, by, cx, cy);
-```
+For `compareCurvature`, `k` is the signed cross product of the edge's first and second derivatives and `n` is its squared speed (positive). It compares `k / n^(3/2)` without taking a square root, and is exact for the `double` values of `k` and `n` that you pass in.
 
 ### Comparing constructed roots
 
@@ -91,104 +70,9 @@ int side = RobustPredicates.comparePointLine(px, py, ax, ay, bx, by, cx, cy);
 
 The coefficients are `BigDecimal` values. To retain the exact binary input values, construct them with `new BigDecimal(double)` before computing differences or products. The comparison uses exact arithmetic and avoids taking square roots.
 
-## How it works
+## Installing
 
-The framework derives a staged evaluator from each polynomial expression tree.
-
-1. **Floating-point filter**  
-   Evaluates the expression in `double` arithmetic and compares the result with an automatically derived forward error bound. Most inputs are resolved here.
-
-2. **Zero-filter**
-   Checks input equalities that prove exact zero without expansion arithmetic.
-
-3. **Exact-difference expansion stage**
-   Checks coordinate differences for rounding. With exact differences,
-   `orient2d`, `diametralCircle2d`, `parallel2d` and `projection2d` compare the two products directly,
-   using fused multiply-add residuals for ties when their range permits.
-   Other predicates can use shorter expansions.
-
-4. **Full expansion-arithmetic stage**
-   Uses Shewchuk-style floating-point expansions to determine the exact sign.
-
-Signed curvature first compares the signs of the two cross products.
-For equal nonzero signs it compares squared magnitudes, reversing the order
-for negative curvatures. This polynomial needs only stages A and D.
-
-Only uncertain inputs proceed to the next stage. Within the supported range, the final stage is exact and returns `-1`, `0`, or `1`.
-
-The generated implementation is straight-line Java with embedded error-bound
-constants. The interpreter and generator share an expansion plan. It selects
-arithmetic routines and assigns each intermediate a buffer slice that can be
-reused after the final operation that reads it.
-
-## Benchmarks
-
-JMH micro-benchmarks compare these predicates against the equivalent robust predicates in [JTS](https://github.com/locationtech/jts) and [ProGAL](https://github.com/Bio7/ProGAL). See [predicates/BENCHMARKS.md](predicates/BENCHMARKS.md) for methodology, results, and how to run them.
-
-## Defining a predicate
-
-Predicates are written as simple expressions with optional named intermediate values.
-
-```java
-PredicateSpec spec = new PredicateSpec(
-    "incircle",
-    List.of("ax", "ay", "bx", "by", "cx", "cy", "dx", "dy"),
-    """
-    adx = ax - dx
-    ady = ay - dy
-    bdx = bx - dx
-    bdy = by - dy
-    cdx = cx - dx
-    cdy = cy - dy
-    alift = sumSq(adx, ady)
-    blift = sumSq(bdx, bdy)
-    clift = sumSq(cdx, cdy)
-    bcdet = det2(bdx, bdy, cdx, cdy)
-    acdet = det2(adx, ady, cdx, cdy)
-    abdet = det2(adx, ady, bdx, bdy)
-    alift * bcdet - blift * acdet + clift * abdet
-    """,
-    "Positive iff d lies inside the circumcircle through a, b, and c."
-);
-```
-
-Expressions support `+`, `-`, `*`, and parentheses. Two helpers are also available:
-
-- `det2(a, b, c, d)` expands to `a * d - b * c`
-- `sumSq(x, y)` expands to `x * x + y * y`
-- `sumSq(x, y, z)` expands to `(x * x + y * y) + z * z`
-
-The written operation order is preserved. Expressions are not algebraically simplified or reassociated, because evaluation order affects both the derived error bound and the exact fallback structure.
-
-Add a specification to `Expressions.SPECS`, then regenerate the runtime predicates:
-
-```sh
-mvn -Pcodegen -pl framework -am process-classes
-```
-
-This writes the generated `RobustPredicates.java` file into the `predicates` module.
-
-## Static filters
-
-The framework also supports static filters for algorithms with known coordinate bounds.
-
-A `StaticFilter` computes one error bound for a known coordinate domain. An `AlmostStaticFilter` maintains coordinate extrema incrementally and refreshes that bound as needed. These filters can reduce per-call work in batch or incremental geometric algorithms.
-
-## Building
-
-```sh
-mvn test
-```
-
-Regenerate the checked-in predicate source:
-
-```sh
-mvn -Pcodegen -pl framework -am process-classes
-```
-
-## Using via JitPack
-
-This repository is published on [JitPack](https://jitpack.io/#micycle1/robust-predicates). Add JitPack's repository once:
+The library is published on [JitPack](https://jitpack.io/#micycle1/robust-predicates):
 
 ```xml
 <repositories>
@@ -197,13 +81,7 @@ This repository is published on [JitPack](https://jitpack.io/#micycle1/robust-pr
     <url>https://jitpack.io</url>
   </repository>
 </repositories>
-```
 
-Then add one of the dependencies below. Replace `VERSION` with a [release tag](https://github.com/micycle1/robust-predicates/tags) (recommended) or a commit hash.
-
-**Predicates only** (the usual choice; no runtime dependencies):
-
-```xml
 <dependency>
   <groupId>com.github.micycle1.robust-predicates</groupId>
   <artifactId>robust-predicates</artifactId>
@@ -211,38 +89,110 @@ Then add one of the dependencies below. Replace `VERSION` with a [release tag](h
 </dependency>
 ```
 
-**Framework only** (for defining or generating predicates; it depends on `robust-predicates`, so that comes with it):
+Replace `VERSION` with a [release tag](https://github.com/micycle1/robust-predicates/tags) or a commit hash.
 
-```xml
-<dependency>
-  <groupId>com.github.micycle1.robust-predicates</groupId>
-  <artifactId>robust-predicates-framework</artifactId>
-  <version>VERSION</version>
-</dependency>
+- For the framework, use the artifact `robust-predicates-framework` in the same group. It brings `robust-predicates` with it.
+- For both modules through one dependency, use `com.github.micycle1:robust-predicates` (note the shorter `groupId`).
+
+## How it works
+
+A predicate is evaluated in up to four stages, and returns as soon as one of them can determine the sign.
+
+- **Stage A** evaluates the polynomial in `double` and compares the result with a forward error bound derived from the expression. This decides most inputs.
+- **The zero filter** looks for inputs that are exactly zero for a simple reason, such as two coincident points.
+- **Stage B** applies when the coordinate differences (`ax - dx` and so on) can be computed without rounding error. It evaluates the rest of the polynomial exactly, using shorter expansions than stage D.
+- **Stage D** evaluates the whole polynomial in expansion arithmetic.
+
+The names A, B and D come from Shewchuk. There is no stage C here.
+
+The generated methods are straight-line Java, with the error-bound constants and scratch buffer offsets written in as literals. The framework can also interpret the same stages at run time, and the tests compare the two.
+
+`compareCurvature` is slightly different. It first compares the signs of `ka` and `kb`. If they are equal and nonzero, it compares the squared magnitudes using stages A and D.
+
+## Adding a predicate
+
+A predicate is defined by a method name, a parameter list and a polynomial. As an example, here is how to add a test of a point against the sphere with diameter `ab`.
+
+**1. Define it** in [`Expressions`](framework/src/main/java/com/github/micycle1/robustpredicates/expr/Expressions.java) and add it to the `SPECS` list in the same file:
+
+```java
+public static final PredicateSpec DIAMETRAL_SPHERE_3D_SPEC = new PredicateSpec(
+        "diametralSphere3d",
+        List.of("ax", "ay", "az", "bx", "by", "bz", "px", "py", "pz"),
+        """
+        apx = ax - px
+        apy = ay - py
+        apz = az - pz
+        bpx = bx - px
+        bpy = by - py
+        bpz = bz - pz
+        apx * bpx + apy * bpy + apz * bpz
+        """,
+        "Negative iff p lies inside the sphere with diameter ab; zero iff on it.");
 ```
 
-**Both modules** through one dependency (note the shorter `groupId`):
+**2. Generate** the Java, from the repository root:
 
-```xml
-<dependency>
-  <groupId>com.github.micycle1</groupId>
-  <artifactId>robust-predicates</artifactId>
-  <version>VERSION</version>
-</dependency>
+```sh
+mvn -Pcodegen -pl framework -am process-classes
 ```
+
+This rewrites `RobustPredicates.java`, which now contains `RobustPredicates.diametralSphere3d(...)`. The file is checked in, so commit the new version and don't edit it by hand.
+
+**3. Test it** against exact `BigDecimal` arithmetic, including degenerate and nearly degenerate inputs ([`VoronoiPredicateTest`](framework/src/test/java/com/github/micycle1/robustpredicates/VoronoiPredicateTest.java) is an example). Then run `mvn test`, which also checks that the generated file is up to date.
+
+You can also add the predicate to [`RobustPredicatesInterpreted`](framework/src/main/java/com/github/micycle1/robustpredicates/predicates/RobustPredicatesInterpreted.java).
+
+### The expression language
+
+An expression is any number of `name = expression` lines followed by a final line giving the result. It may use `+`, `-`, `*`, parentheses, non-negative numbers and `//` comments, plus two shorthands:
+
+- `det2(a, b, c, d)` for `a * d - b * c`
+- `sumSq(x, y)` for `x * x + y * y` (also accepts three arguments)
+
+There is no division or unary minus.
+
+### Restrictions and advice
+
+- The result must be a sum or difference at the top level. For a product, evaluate the factors as separate predicates and multiply their signs.
+- Nothing is simplified or reordered. The way you write the polynomial affects both the error bound and the cost of the exact stages.
+- Subtract a common point from the coordinates first (`ax - px`) if you can. This tightens the error bound and lets stage B apply.
+- The cost of the exact stages grows quickly with the degree of the polynomial. For scale, stage D of `insphere` uses a buffer of 49,088 doubles.
+- Parameter names are copied into the generated Java. Avoid `s`, `buf`, and `v`, `d` or `e` followed by digits, which can clash with local variables there.
+
+## Using the framework without generating code
+
+You can also build the stages at run time and call them directly. This is much slower than generated code, but convenient for trying out an expression.
+
+```java
+Expression e = ExpressionParser.parse(
+        "(bx - ax) * (cy - ay) - (cx - ax) * (by - ay)",
+        List.of("ax", "ay", "bx", "by", "cx", "cy"));
+
+StagedPredicate orient = new StagedPredicate(
+        new SemiStaticFilter(e), new ZeroFilter(e), new StageB(e), new StageD(e));
+
+int sign = orient.apply(new double[] {0, 0, 1, 0, 0, 1});   // 1
+```
+
+To generate a separate class instead of extending `RobustPredicates`, call `CodeGenerator.generateClass(packageName, className, specs)`. If you use a package other than `com.github.micycle1.robustpredicates`, add an import for `ExpansionArithmetic` to the output.
+
+The framework also has static filters, for when you know bounds on the coordinates in advance. They compute one error bound for the whole domain instead of one per call. `StaticFilter` takes fixed bounds, and `AlmostStaticFilter` widens its bounds as you give it points. Put either one before `StageD` in a `StagedPredicate`. The code generator does not use them.
 
 ## Supported arithmetic range
 
-Use finite coordinates. Stage A protects its sign comparison against
-underflow and can defer to expansion arithmetic. For stages B and D, all
-intermediates must stay finite, and products and their rounding residuals
-must be representable without loss to underflow. The driver does not detect
-violations of these conditions.
+Coordinates must be finite. Stage A guards against underflow, but stages B and D are exact only if no intermediate value overflows and no product, or its rounding error, underflows. The predicates do not check for this.
 
-For example, with `m = Double.MIN_NORMAL`, the exact determinant of
-`orient2d(0, 0, m, 0, 0, m)` is positive, but `m * m` is smaller than
-the smallest positive binary64 value. Stage A defers and the expansion
-fallback cannot recover that sign.
+For example, with `m = Double.MIN_NORMAL`, `orient2d(0, 0, m, 0, 0, m)` should be positive, but `m * m` is too small to represent as a `double` and the sign is lost.
 
-Runtime arithmetic uses `double` and `Math.fma` for product tails. The
-framework derives filter coefficients with exact arithmetic during generation.
+## Building and benchmarks
+
+```sh
+mvn test
+```
+
+[predicates/BENCHMARKS.md](predicates/BENCHMARKS.md) compares performance with [JTS](https://github.com/locationtech/jts) and [ProGAL](https://github.com/Bio7/ProGAL) and describes how to run the benchmarks.
+
+## License
+
+[MIT](LICENSE)
